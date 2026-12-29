@@ -136,6 +136,7 @@
 {"id":"moutarde","n":"Moutarde","d":"Moutarde","r":"pl","u":"g","k":150,"p":7,"g":5,"l":11,"cs":15},
 {"id":"ketchup","n":"Ketchup","d":"Ketchup","r":"pl","u":"g","k":110,"p":1.5,"g":25,"l":0.2,"cs":17},
 {"id":"vinaigre","n":"Vinaigre balsamique ou de vin","d":"Vinaigre","r":"pl","u":"g","k":0,"p":0,"g":0,"l":0,"neg":1},
+{"id":"worcestershire","n":"Sauce Worcestershire","d":"Sauce Worcestershire","r":"pl","u":"g","k":0,"p":0,"g":0,"l":0,"neg":1,"nv":1},
 {"id":"vinaigre_riz","n":"Vinaigre de riz","d":"Vinaigre de riz","r":"as","u":"g","k":0,"p":0,"g":0,"l":0,"neg":1},
 {"id":"sauce_soja","n":"Sauce soja salée réduite","d":"Sauce soja","r":"as","u":"ml","k":65,"p":9,"g":6,"l":0,"cs":15},
 {"id":"nuoc_mam","n":"Sauce nuoc-mâm","d":"Nuoc-mâm","r":"as","u":"ml","k":35,"p":5,"g":3.5,"l":0,"cs":15,"nv":1},
