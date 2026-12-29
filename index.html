@@ -402,12 +402,26 @@ table.fm td.p{color:var(--mut)}
 .gcols{columns:2 22em;column-gap:32px}
 .grp{break-inside:avoid;margin-bottom:22px}
 .grp h3{font-size:17px;margin-bottom:4px}
-.gline{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px;border-top:1px solid var(--line)}
-.grow{display:grid;grid-template-columns:28px minmax(0,8em) minmax(0,1fr);gap:4px 10px;align-items:start;padding:10px 0;cursor:pointer}
-.grow input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--gs)}
-.ga{font-weight:750}
-.gn small{display:block;color:var(--mut);font-size:13px;line-height:1.35}
-.grow:has(input:checked) .ga,.grow:has(input:checked) .gn{text-decoration:line-through;color:var(--mut)}
+.gline{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:2px;border-top:1px solid var(--line)}
+.grow{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 0;cursor:pointer}
+.grow input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--gs)}
+.gn{min-width:0;line-height:1.3}
+.gq{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 4px 4px 10px;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:650;white-space:nowrap;cursor:pointer}
+.gq svg{color:var(--mut)}
+.gq[aria-expanded="true"] svg{color:var(--g)}
+span.gq{color:var(--mut);font-weight:500;cursor:auto}
+.gx{display:inline-grid;place-items:center;width:40px;height:40px;border:0;border-radius:999px;background:none;color:var(--mut);cursor:pointer}
+.gx:hover{background:var(--soft);color:var(--ink)}
+.gdet{grid-column:1/-1;margin:0 0 10px 34px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:13.5px;line-height:1.4;color:var(--mut)}
+.gdet ul{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.gdet li{display:flex;justify-content:space-between;gap:12px}
+.gdet b{color:var(--ink);font-weight:650;white-space:nowrap}
+.gdet p{margin:6px 0 0}
+.gdet .vf{margin-top:8px;background:var(--card)}
+.gline:has(input:checked) .gn,.gline:has(input:checked) .gq{text-decoration:line-through;color:var(--mut)}
+.crow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.hidl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 .vf{min-height:40px;padding:4px 12px;border-radius:999px;border:1px dashed color-mix(in srgb,var(--ink) 25%,transparent);background:none;color:var(--mut);font-weight:650;font-size:13px;cursor:pointer;white-space:nowrap}
 .vf:hover{color:var(--g);border-style:solid}
 /* Réglages */
@@ -470,9 +484,6 @@ body:has(.snack.on) .toast{bottom:calc(172px + env(safe-area-inset-bottom,0px))}
 .card{padding:16px}
 .range .f{width:calc(50% - 6px)}
 .nut{grid-template-columns:1fr}
-.grow{grid-template-columns:28px minmax(0,1fr)}
-.grow .gn{grid-column:2}
-.grow .ga:empty{display:none}
 .addd{grid-template-columns:1fr}
 .shh{padding:16px 16px 12px}
 .shb{padding:16px 16px max(24px,env(safe-area-inset-bottom,0px))}
@@ -612,7 +623,8 @@ Object.assign(ICO, {
   fan: sv('<rect x="4" y="2.5" width="16" height="19" rx="4"/><path d="M4 12.5h16M10 16.5h4"/><circle cx="12" cy="7.5" r="2"/>', 18),
   sprout: sv('<path d="M12 21v-8M12 13c0-4.4-3.1-7-8-7 0 4.6 3 7 8 7zM12 11c0-3.7 2.8-6 7.5-6 0 4-2.6 6-7.5 6z"/>', 16),
   sparkle: sv('<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>', 16),
-  box: sv('<path d="M3 7.5l9-4.5 9 4.5-9 4.5zM3 7.5v9l9 4.5 9-4.5v-9M12 12v9"/>', 16)
+  box: sv('<path d="M3 7.5l9-4.5 9 4.5-9 4.5zM3 7.5v9l9 4.5 9-4.5v-9M12 12v9"/>', 16),
+  info: sv('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', 16)
 });
 /* Pictogrammes des protéines et du petit-déj, pour les vignettes des recettes (tracés 24 × 24, passés à sv) */
 const PICO = {
@@ -891,7 +903,13 @@ function cleanListe(d) {
   }
   return o;
 }
-function cleanShop(d) { const o = {c: {}}; if (d && d.c && typeof d.c === 'object') for (const k of Object.keys(d.c)) if (d.c[k] && /^[a-z0-9_:\-]{1,90}$/.test(k)) o.c[k] = 1; return o; }
+/* c : cases cochées ; b : quantité déjà achetée de chaque article (« Vider la liste »), masquée tant que les plats n’en demandent pas plus */
+function cleanShop(d) {
+  const o = {c: {}}, ok = k => /^[a-z0-9_:\-]{1,90}$/.test(k);
+  if (d && d.c && typeof d.c === 'object') for (const k of Object.keys(d.c)) if (d.c[k] && ok(k)) o.c[k] = 1;
+  if (d && d.b && typeof d.b === 'object') for (const [k, v] of Object.entries(d.b)) if (ok(k) && typeof v === 'number' && v > 0 && v < 1e6) (o.b = o.b || {})[k] = v;
+  return o;
+}
 const S = {cfg: cleanCfg(null), M: {}, D: {}, SH: {}, L: {i: {}, p: {}}};
 function loadDoc(path, data) {
   const [col, id] = path.split('/');
@@ -1042,48 +1060,76 @@ function shopList(days) {
     for (const [id, q, note, a] of linesOf(r, it.v)) {
       const I = ING[id];
       if (I.neg) {
-        const g = neg[id] || (neg[id] = {q: {}, names: new Set(), any: false});
+        const g = neg[id] || (neg[id] = {q: {}, names: new Set(), any: false, who: {}});
         const nm = note && note[0] === '=' ? note.slice(1) : I.d;
         const mm = /^(\d+(?:[.,]\d+)?|[¼½¾])/.exec(String(a || '').trim());
         const v = mm ? (FRAC[mm[1]] ?? Number(mm[1].replace(',', '.'))) * (/pointe/.test(a) ? .25 : 1) : 0;
-        if (id === 'citron') { const key = /vert/i.test(nm) ? 'vert' : 'jaune'; g.q[key] = (g.q[key] || 0) + (v || .25) * it.n; }
+        const key = id === 'citron' ? (/vert/i.test(nm) ? 'vert' : 'jaune') : 'x';
+        (g.who[key] = g.who[key] || new Set()).add(r.n);
+        if (id === 'citron') g.q[key] = (g.q[key] || 0) + (v || .25) * it.n;
         else if (SUMN[id] && v) g.q.x = (g.q.x || 0) + v * it.n;
         else g.any = true;
         for (const w of nm.split(/,| et | ou /)) { const t = w.trim().toLowerCase(); if (t && !/^(citron|ail|gingembre)/.test(t)) g.names.add(t); }
         continue;
       }
-      tot[id] = (tot[id] || 0) + q1(id, q, pfOf(r)) * it.n;
-      (who[id] = who[id] || new Set()).add(r.n);
+      const x = q1(id, q, pfOf(r)) * it.n, W = who[id] || (who[id] = new Map());
+      tot[id] = (tot[id] || 0) + x;
+      W.set(r.n, (W.get(r.n) || 0) + x);
     }
   }
-  const items = {};
+  /* Déjà acheté (« Vider la liste ») : seul ce que les plats demandent en plus revient sur la liste */
+  const B = (S.SH[days[0] + '_' + days.length] || {}).b || {}, items = {};
+  let hid = 0;
   const push = (r, o) => (items[r] = items[r] || []).push(o);
   const m = PM();
-  for (const [id, q] of Object.entries(tot)) {
+  for (const [id, q0] of Object.entries(tot)) {
+    const q = q0 - (B[id] || 0);
+    if (q < .5) { hid++; continue; }
     /* Frais : on achète aussi ce qui part à l'épluchage ; surgelé : le poids net */
-    const I = ING[id], fm = formOf(id, m), A = altOf(id, m), use = q * (A ? A.k || 1 : 1), buy = fm === 'f' ? use / (1 - (I.w || 0)) : use;
-    let amt, sub = '';
-    if (!A && I.pc) { const c = Math.max(1, Math.ceil(buy / I.pc - .05)); amt = c + ' ' + I.pcn[c > 1 ? 1 : 0]; if (buy < .8 * c * I.pc) sub = 'il t’en faut ' + roundUp(buy, I.u); }
-    else amt = roundUp(buy, I.u);
-    if (fm === 'f' && I.w >= .2) sub = [sub, 'épluchures et trognons compris'].filter(Boolean).join(', ');
-    const w = [...who[id]], pour = 'pour ' + (w.length > 3 ? w.slice(0, 3).join(', ') + ' et ' + plur(w.length - 3, ['autre', 'autres']) : w.join(', '));
-    push(fm === 's' ? 'sg' : I.r === 'sg' ? 'fl' : I.r, {id, n: A ? A.n : I.n, amt, sub: [sub, A ? '' : I.pk, pour].filter(Boolean).join(' · '), alt: !!I.alt, fm});
+    const I = ING[id], fm = formOf(id, m), A = altOf(id, m), k = A ? A.k || 1 : 1, pcs = !A && I.pc;
+    const buyOf = x => fm === 'f' ? x * k / (1 - (I.w || 0)) : x * k;
+    const nPc = v => Math.max(1, Math.ceil(v / I.pc - .05));
+    const amtOf = x => { const v = buyOf(x); return pcs ? nPc(v) + ' ' + I.pcn[nPc(v) > 1 ? 1 : 0] : roundUp(v, I.u); };
+    const buy = buyOf(q), notes = [];
+    if (pcs && buy < .8 * nPc(buy) * I.pc) notes.push('Il t’en faut ' + roundUp(buy, I.u) + '.');
+    if (fm === 'f' && I.w >= .2) notes.push('Épluchures et trognons compris.');
+    if (!A && I.pk) notes.push(cap(I.pk) + '.');
+    if (B[id]) notes.push('Déjà acheté pour tes plats : ' + amtOf(B[id]) + '.');
+    const per = [...who[id]].map(([n, x]) => { const v = buyOf(x); if (!pcs) return [n, fmtQ(Math.max(5, Math.round(v / 5) * 5), I.u)]; const c = Math.max(.25, Math.round(v / I.pc * 4) / 4); return [n, fmtCount(c) + ' ' + I.pcn[c > 1 ? 1 : 0]]; });
+    push(fm === 's' ? 'sg' : I.r === 'sg' ? 'fl' : I.r, {id, n: A ? A.n : I.n, amt: amtOf(q), per, notes, alt: !!I.alt, fm, b: q0});
   }
   for (const [id, g] of Object.entries(neg)) {
-    const I = ING[id];
-    if (id === 'citron') { for (const [key, v] of Object.entries(g.q)) { const c = Math.max(1, Math.ceil(v - .05)); push(I.r, {id: 'citron:' + key, n: (key === 'vert' ? ['Citron vert', 'Citrons verts'] : ['Citron jaune', 'Citrons jaunes'])[c > 1 ? 1 : 0], amt: String(c), sub: ''}); } continue; }
-    if (SUMN[id] && g.q.x) { const c = Math.ceil(g.q.x - .05); push(I.r, {id, n: I.n, amt: c + ' ' + SUMN[id][c > 1 ? 1 : 0], sub: id === 'ail' ? 'une tête d’ail fait une dizaine de gousses' : ''}); continue; }
+    const I = ING[id], per = key => [...(g.who[key] || [])].map(n => [n, '']);
+    if (id === 'citron') {
+      for (const [key, v0] of Object.entries(g.q)) {
+        const k2 = 'citron:' + key, v = v0 - (B[k2] || 0);
+        if (v < .05) { hid++; continue; }
+        const c = Math.max(1, Math.ceil(v - .05));
+        push(I.r, {id: k2, n: (key === 'vert' ? ['Citron vert', 'Citrons verts'] : ['Citron jaune', 'Citrons jaunes'])[c > 1 ? 1 : 0], amt: String(c), per: per(key), notes: [], b: v0});
+      }
+      continue;
+    }
+    if (SUMN[id] && g.q.x) {
+      const v = g.q.x - (B[id] || 0);
+      if (v < .05) { hid++; continue; }
+      const c = Math.ceil(v - .05);
+      push(I.r, {id, n: I.n, amt: c + ' ' + SUMN[id][c > 1 ? 1 : 0], per: per('x'), notes: id === 'ail' ? ['Une tête d’ail fait une dizaine de gousses.'] : [], b: g.q.x});
+      continue;
+    }
+    if (B[id]) { hid++; continue; }
     const names = [...g.names].filter(t => t !== I.d.toLowerCase());
-    push(I.r, {id, n: I.n + (names.length && (id === 'epices' || id === 'herbes') ? ' : ' + names.join(', ') : ''), amt: 'au besoin', sub: ''});
+    push(I.r, {id, n: I.n + (names.length && (id === 'epices' || id === 'herbes') ? ' : ' + names.join(', ') : ''), amt: 'au besoin', per: per('x'), notes: [], b: 1});
   }
-  for (const [id, x] of Object.entries(S.L.i)) push(x.r, {id: 'x:' + id, n: x.n, amt: x.q || '', sub: '', ex: 1});
-  return RAY.map(([r, n]) => ({n, items: (items[r] || []).sort((a, b) => (a.amt === 'au besoin') - (b.amt === 'au besoin') || a.n.localeCompare(b.n, 'fr'))})).filter(g => g.items.length);
+  for (const [id, x] of Object.entries(S.L.i)) push(x.r, {id: 'x:' + id, n: x.n, amt: x.q || '', ex: 1});
+  const out = RAY.map(([r, n]) => ({n, items: (items[r] || []).sort((a, b) => (a.amt === 'au besoin') - (b.amt === 'au besoin') || a.n.localeCompare(b.n, 'fr'))})).filter(g => g.items.length);
+  out.hid = hid;
+  return out;
 }
 
 /* ---------- Interface ---------- */
 /* Un même jeu de filtres sert au carnet (f), à la liste à glisser du planning (lib) et au choix d'un plat pour un créneau (pk) */
 const F0 = meal => ({q: '', meal: meal || 'main', t: [], temp: 0, cu: [], co: [], pr: [], base: [], kb: 0, tm: 0, ing: [], fav: false, top: false, sai: false, af: false, fete: false, batch: false, prot: false, unr: false});
-const UI = {tab: 'planning', fv: 'repas', rid: null, rv: 'e', rn: 1, radd: false, rfrom: null, sheet: null, fs: null, paint: null, f: F0(), lib: F0(), pk: F0(), iq: {f: '', lib: '', pk: ''}, sort: 'pert', undo: null, flash: null, ret: null};
+const UI = {tab: 'planning', fv: 'repas', rid: null, rv: 'e', rn: 1, radd: false, rfrom: null, sheet: null, fs: null, paint: null, f: F0(), lib: F0(), pk: F0(), iq: {f: '', lib: '', pk: ''}, sort: 'pert', undo: null, flash: null, ret: null, si: null};
 const view = $('#view');
 const MQ = matchMedia('(min-width: 1100px)');
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1640,30 +1686,63 @@ function extrasData() {
 }
 
 /* ----- Courses ----- */
+/* Une ligne par article : la case et le nom, puis la quantité ; le détail par recette s’ouvre en touchant la quantité */
+function shopDet(it) {
+  return (it.per.length ? '<ul>' + it.per.map(([n, a]) => '<li><span>' + esc(n) + '</span>' + (a ? '<b>' + esc(a) + '</b>' : '') + '</li>').join('') + '</ul>' : '')
+    + it.notes.map(x => '<p>' + esc(x) + '</p>').join('')
+    + (it.alt ? '<button type="button" class="vf" id="vf-' + esc(it.id) + '" data-act="vform" data-v="' + esc(it.id) + '" aria-label="' + esc((it.fm === 'f' ? 'Prendre en surgelé : ' : 'Prendre frais : ') + it.n) + '">' + (it.fm === 'f' ? 'Prendre surgelé' : 'Prendre frais') + '</button>' : '');
+}
 function shopGroups(groups, C) {
-  return groups.map(g => '<div class="grp"><h3>' + esc(g.n) + '</h3>' + g.items.map(it => '<div class="gline"><label class="grow"><input type="checkbox" data-act="shopck" data-k="' + esc(it.id) + '"' + (shopOn(it, C) ? ' checked' : '') + '><span class="ga">' + esc(it.amt) + '</span><span class="gn">' + esc(it.n) + (it.sub ? '<small>' + esc(it.sub) + '</small>' : '') + '</span></label>' + (it.alt ? '<button type="button" class="vf" id="vf-' + esc(it.id) + '" data-act="vform" data-v="' + esc(it.id) + '" aria-label="' + esc((it.fm === 'f' ? 'Prendre en surgelé : ' : 'Prendre frais : ') + it.n) + '">' + (it.fm === 'f' ? 'Prendre surgelé' : 'Prendre frais') + '</button>' : '') + (it.ex ? '<button type="button" class="vf" data-act="xdel" data-id="' + esc(it.id.slice(2)) + '" aria-label="' + esc('Retirer ' + it.n + ' de la liste') + '">Retirer</button>' : '') + '</div>').join('') + '</div>').join('');
+  return groups.map(g => '<div class="grp"><h3>' + esc(g.n) + '</h3>' + g.items.map(it => {
+    const op = UI.si === it.id, did = 'gd-' + it.id.replace(/[^\w-]/g, '-');
+    const q = it.ex ? (it.amt ? '<span class="gq">' + esc(it.amt) + '</span>' : '') + '<button type="button" class="gx" data-act="xdel" data-id="' + esc(it.id.slice(2)) + '" aria-label="' + esc('Retirer ' + it.n + ' de la liste') + '">' + ICO.x + '</button>'
+      : '<button type="button" class="gq" data-act="shopinfo" data-k="' + esc(it.id) + '" aria-expanded="' + op + '" aria-controls="' + did + '" aria-label="' + esc(it.n + ', ' + it.amt + ' : détail par recette') + '">' + esc(it.amt) + ICO.info + '</button>';
+    return '<div class="gline"><label class="grow"><input type="checkbox" data-act="shopck" data-k="' + esc(it.id) + '"' + (shopOn(it, C) ? ' checked' : '') + '><span class="gn">' + esc(it.n) + '</span></label>' + q + (op ? '<div class="gdet" id="' + did + '">' + shopDet(it) + '</div>' : '') + '</div>';
+  }).join('') + '</div>').join('');
+}
+const shopActs = n => n ? '<button type="button" class="btn ghost sm" id="c-drop" data-act="shopdrop">Retirer les cochés</button><button type="button" class="btn ghost sm" id="c-reset" data-act="shopreset">Tout décocher</button>' : '';
+/* Compteur, barre et actions sur les cases cochées, sans redessiner la liste */
+function shopProg() {
+  const all = shopList(win()).flatMap(g => g.items), C = (S.SH[shopKey()] || {c: {}}).c, n = all.filter(i => shopOn(i, C)).length, c = $('#sh-count'), bar = $('#sh-bar'), ac = $('#sh-acts');
+  if (c) c.textContent = n + ' / ' + all.length; if (bar) bar.style.width = (all.length ? n / all.length * 100 : 0) + '%'; if (ac) ac.innerHTML = shopActs(n);
 }
 /* La liste seule, sans toucher au champ en cours de saisie */
 function shopRefresh() {
   const groups = shopList(win()), C = (S.SH[shopKey()] || {c: {}}).c, el = $('#sh-groups');
   if (!el || !groups.length) return false;
-  el.innerHTML = shopGroups(groups, C);
-  const all = groups.flatMap(g => g.items), n = all.filter(i => shopOn(i, C)).length, c = $('#sh-count'), bar = $('#sh-bar');
-  if (c) c.textContent = n + ' / ' + all.length; if (bar) bar.style.width = (all.length ? n / all.length * 100 : 0) + '%';
+  el.innerHTML = shopGroups(groups, C); shopProg();
   return true;
 }
+const backTxt = n => n > 1 ? 'Remettre les ' + n + ' articles sur la liste' : 'Remettre l’article sur la liste';
 function vCourses() {
-  const days = win(), groups = shopList(days), C = (S.SH[shopKey()] || {c: {}}).c;
-  if (!groups.length) return emptyPlan('cart', 'Pas encore de courses', 'La liste se calcule toute seule à partir des plats de ton planning, ' + esc(periodTxt(days)) + ', rangée par rayon et aux quantités de tes portions.') + (ptOK() ? '<section class="card">' + shareLine() + '</section>' : '') + xCard();
-  const all = groups.flatMap(g => g.items), done = all.filter(i => shopOn(i, C)).length, xc = Object.values(S.L.i).filter(x => x.c).length, st = stats(days);
+  const days = win(), groups = shopList(days), C = (S.SH[shopKey()] || {c: {}}).c, share = ptOK() ? '<section class="card">' + shareLine() + '</section>' : '';
+  if (!groups.length && groups.hid) return '<section class="empty lg"><span class="eic">' + ICO.cart + '</span><h2>Courses faites</h2><p>Tout ce que demandent tes plats ' + esc(periodTxt(days)) + ' est acheté. Si tu ajoutes un plat au planning, seul ce qu’il demande en plus reviendra ici.</p><button type="button" class="btn" id="c-back" data-act="shopback">' + backTxt(groups.hid) + '</button></section>' + share + xCard();
+  if (!groups.length) return emptyPlan('cart', 'Pas encore de courses', 'La liste se calcule toute seule à partir des plats de ton planning, ' + esc(periodTxt(days)) + ', rangée par rayon et aux quantités de tes portions.') + share + xCard();
+  const all = groups.flatMap(g => g.items), done = all.filter(i => shopOn(i, C)).length, st = stats(days);
   let portions = 0; for (const d of days) for (const [k] of SLOTS) { const it = getIt(d, k); if (it && RI[it.r]) portions += it.n; }
-  return '<section class="card"><div class="hrow"><div><h1>Courses</h1><p class="mut">' + esc(cap(periodTxt(days))) + ' · ' + plur(st.n, ['repas', 'repas']) + (portions !== st.n ? ', ' + portions + ' portions' : '') + '</p></div><div class="wbtn"><button type="button" class="btn pri" id="c-copy" data-act="copyshop">Copier la liste</button><button type="button" class="btn" id="c-reset" data-act="shopreset">Tout décocher</button>' + (xc ? '<button type="button" class="btn" id="c-xclear" data-act="xclear">Retirer les ajouts cochés (' + xc + ')</button>' : '') + '</div></div>'
-    + '<div class="cprog"><p class="sm"><b id="sh-count">' + done + ' / ' + all.length + '</b> cochés. Coche ce que tu as déjà, puis ce que tu mets dans ton panier.</p>' + shareLine() + '<p class="mut sm">' + ({auto: 'Légumes de saison en frais, à prendre au marché ; hors saison, en surgelé, au poids net. ', f: 'Légumes toujours en frais, comme demandé dans Réglages. ', s: 'Légumes en surgelé dès que c’est possible, comme demandé dans Réglages. '}[S.cfg.vm]) + '« Prendre frais » ou « Prendre surgelé » change un légume, et sa quantité suit. Tes à-côtés (pain, fromage, dessert) et tes petits-déj maison n’y sont pas : ajoute-les avec le champ ci-dessous, comme le reste de tes courses du quotidien.</p><div class="prog" aria-hidden="true"><i id="sh-bar" style="width:' + (all.length ? done / all.length * 100 : 0) + '%"></i></div></div>'
-    + xAddRow() + '<div class="gcols" id="sh-groups">' + shopGroups(groups, C) + '</div><p class="mut sm">Les quantités suivent tes portions et sont arrondies à ce qui se vend.</p></section>';
+  return '<section class="card"><div class="hrow"><div><h1>Courses</h1><p class="mut">' + esc(cap(periodTxt(days))) + ' · ' + plur(st.n, ['repas', 'repas']) + (portions !== st.n ? ', ' + portions + ' portions' : '') + '</p></div><div class="wbtn"><button type="button" class="btn pri" id="c-copy" data-act="copyshop">Copier la liste</button><button type="button" class="btn" id="c-empty" data-act="shopempty">Vider la liste</button></div></div>'
+    + '<div class="cprog"><div class="crow"><p class="sm"><b id="sh-count">' + done + ' / ' + all.length + '</b> cochés</p><span class="wbtn" id="sh-acts">' + shopActs(done) + '</span></div>' + shareLine() + '<p class="mut sm">Touche une quantité pour voir les recettes qui l’utilisent. ' + ({auto: 'Légumes de saison en frais, à prendre au marché ; hors saison, en surgelé.', f: 'Légumes toujours en frais, comme demandé dans Réglages.', s: 'Légumes en surgelé dès que c’est possible, comme demandé dans Réglages.'}[S.cfg.vm]) + ' Pain, fromage et petits-déj n’y sont pas : ajoute-les ci-dessous.</p><div class="prog" aria-hidden="true"><i id="sh-bar" style="width:' + (all.length ? done / all.length * 100 : 0) + '%"></i></div></div>'
+    + xAddRow() + '<div class="gcols" id="sh-groups">' + shopGroups(groups, C) + '</div>'
+    + (groups.hid ? '<p class="sm mut hidl">' + plur(groups.hid, ['article déjà acheté est masqué.', 'articles déjà achetés sont masqués.']) + '<button type="button" class="btn ghost sm" id="c-back" data-act="shopback">' + (groups.hid > 1 ? 'Les remettre' : 'Le remettre') + '</button></p>' : '')
+    + '<p class="mut sm">Les quantités suivent tes portions et sont arrondies à ce qui se vend.</p></section>';
 }
 function shopText() {
   const C = (S.SH[shopKey()] || {c: {}}).c;
-  return 'Courses · ' + rangeTxt(win()) + '\n' + shopList(win()).map(g => { const it = g.items.filter(i => !shopOn(i, C)); return it.length ? '\n' + g.n + '\n' + it.map(i => '- ' + (i.amt ? i.amt + ' : ' : '') + i.n).join('\n') : ''; }).join('\n');
+  return 'Courses · ' + rangeTxt(win()) + '\n' + shopList(win()).map(g => { const it = g.items.filter(i => !shopOn(i, C)); return it.length ? '\n' + g.n + '\n' + it.map(i => '- ' + i.n + (i.amt ? ' : ' + i.amt : '')).join('\n') : ''; }).join('\n');
+}
+/* Vider la liste, ou seulement les articles cochés : les ingrédients des recettes sont notés achetés, les ajouts retirés */
+function shopDrop(only) {
+  const key = shopKey(), sh0 = clone(S.SH[key] || {c: {}}), L0 = clone(S.L), sh = clone(sh0), L = clone(S.L);
+  let n = 0;
+  for (const it of shopList(win()).flatMap(g => g.items)) {
+    if (only && !shopOn(it, sh.c)) continue;
+    if (it.ex) delete L.i[it.id.slice(2)];
+    else { (sh.b = sh.b || {})[it.id] = it.b; delete sh.c[it.id]; }
+    n++;
+  }
+  if (!n) return;
+  S.SH[key] = sh; put('shop/' + key, clone(sh)); xPut(L); UI.si = null; render();
+  snack(only ? plur(n, ['article retiré', 'articles retirés']) : 'Liste vidée', () => { S.SH[key] = sh0; put('shop/' + key, clone(sh0)); xPut(L0); render(); toast('Liste remise comme avant'); });
 }
 
 /* ----- Courses du quotidien : articles ajoutés depuis la liste des courants, ou tapés ----- */
@@ -2105,7 +2184,6 @@ document.addEventListener('click', ev => {
   else if (a === 'xcat') { openLayer(); UI.sheet = {type: 'cat'}; renderLayer(); focusLayer(); }
   else if (a === 'xtog') { const x = xAll().find(y => y.id === b.dataset.id); if (!x) return; const L = clone(S.L); if (L.i[x.id]) delete L.i[x.id]; else L.i[x.id] = {n: x.n, r: x.r}; xPut(L); render(); }
   else if (a === 'xdel') { const L = clone(S.L); delete L.i[b.dataset.id]; xPut(L); render(); }
-  else if (a === 'xclear') { const L = clone(S.L); let n = 0; for (const [id, x] of Object.entries(L.i)) if (x.c) { delete L.i[id]; n++; } xPut(L); render(); toast(plur(n, ['ajout retiré', 'ajouts retirés']) + ' de la liste'); }
   else if (a === 'xforget') { const L = clone(S.L); delete L.p[b.dataset.id]; xPut(L); render(); }
   else if (a === 'ptpaste') {
     const v = (($('#pt-paste') || {}).value || '').trim(), m = /partage=([\w-]{16,64})/.exec(v) || /^([\w-]{16,64})$/.exec(v);
@@ -2114,7 +2192,11 @@ document.addEventListener('click', ev => {
     ptInvite = m[1]; render(); window.scrollTo(0, 0);
   }
   else if (a === 'ptgo') setTimeout(() => { const c = $('#pt-card'); if (c) c.scrollIntoView({block: 'center'}); }, 150);
-  else if (a === 'shopreset') { S.SH[shopKey()] = {c: {}}; put('shop/' + shopKey(), {c: {}}); if (Object.values(S.L.i).some(x => x.c)) { const L = clone(S.L); for (const x of Object.values(L.i)) delete x.c; xPut(L); } render(); }
+  else if (a === 'shopinfo') { const k = b.dataset.k; UI.si = UI.si === k ? null : k; shopRefresh(); const el = $$('[data-act="shopinfo"]').find(x => x.dataset.k === k); if (el) el.focus({preventScroll: true}); }
+  else if (a === 'shopempty') shopDrop(false);
+  else if (a === 'shopdrop') shopDrop(true);
+  else if (a === 'shopback') { const key = shopKey(), sh = clone(S.SH[key] || {c: {}}); delete sh.b; S.SH[key] = sh; put('shop/' + key, clone(sh)); render(); toast('Les articles déjà achetés sont de retour sur la liste'); }
+  else if (a === 'shopreset') { const key = shopKey(), sh = Object.assign({}, S.SH[key], {c: {}}); S.SH[key] = sh; put('shop/' + key, clone(sh)); if (Object.values(S.L.i).some(x => x.c)) { const L = clone(S.L); for (const x of Object.values(L.i)) delete x.c; xPut(L); } render(); }
   /* Réglages */
   else if (a === 'sex') setCfg({sex: b.dataset.v});
   else if (a === 'goal') setCfg({goal: b.dataset.v, manual: null});
@@ -2143,13 +2225,11 @@ document.addEventListener('change', ev => {
   else if (a === 'pend') { const st = win()[0]; if (isISO(t.value) && t.value >= st) setCfg({start: st, days: Math.min(28, diff(st, t.value) + 1)}); else render(); }
   else if (a === 'rsort') { UI.sort = t.value; refreshFinder('f'); }
   else if (a === 'bking') { const id = t.dataset.b, i = Number(t.dataset.i), L = clone(bkLines(id)); if (!BKI[t.value] || !L[i]) return; L[i] = [t.value, BKI[t.value][1]]; setBk(id, L); }
-  else if (a === 'shopck' && t.dataset.k.startsWith('x:')) { const L = clone(S.L), x = L.i[t.dataset.k.slice(2)]; if (!x) return; if (t.checked) x.c = 1; else delete x.c; xPut(L); render(); }
+  else if (a === 'shopck' && t.dataset.k.startsWith('x:')) { const L = clone(S.L), x = L.i[t.dataset.k.slice(2)]; if (!x) return; if (t.checked) x.c = 1; else delete x.c; xPut(L); shopProg(); }
   else if (a === 'shopck') {
     const key = shopKey(), sh = S.SH[key] || (S.SH[key] = {c: {}});
     if (t.checked) sh.c[t.dataset.k] = 1; else delete sh.c[t.dataset.k];
-    put('shop/' + key, clone(sh));
-    const all = shopList(win()).flatMap(g => g.items), n = all.filter(i => shopOn(i, sh.c)).length, c = $('#sh-count'), bar = $('#sh-bar');
-    if (c) c.textContent = n + ' / ' + all.length; if (bar) bar.style.width = (all.length ? n / all.length * 100 : 0) + '%';
+    put('shop/' + key, clone(sh)); shopProg();
   }
   else if (a === 'manual') setCfg({manual: t.checked ? target() : null});
   else if (a === 'cfgf') {
@@ -2291,7 +2371,7 @@ const ptDoc = p => { const [c, id] = p.split('/'); return c === 'cfg' ? S.cfg : 
 /* Un champ : une case cochée pour la liste de courses, une clé de premier niveau pour le reste */
 function ptUnits(p, d) {
   if (!d) return [];
-  if (p.startsWith('shop/')) return Object.entries(d.c || {}).map(([k, v]) => ['c.' + k, v]);
+  if (p.startsWith('shop/')) return ['c', 'b'].flatMap(m => Object.entries(d[m] || {}).map(([k, v]) => [m + '.' + k, v]));
   if (p === 'liste/main') return ['i', 'p'].flatMap(m => Object.entries(d[m] || {}).map(([k, v]) => [m + '.' + k, v]));
   return Object.entries(d).filter(([k]) => !(p === 'cfg/main' && PT_LOCAL.includes(k)));
 }
@@ -2339,7 +2419,7 @@ function ptApply(ops) {
     if (!Array.isArray(op) || op.length !== 4) continue;
     const [p, k, v, t] = op, key = p + '|' + k, col = String(p).split('/')[0];
     if (typeof p !== 'string' || typeof k !== 'string' || typeof t !== 'number' || !(t > (PT.ts[key] || 0))) continue;
-    const nest = col === 'shop' ? /^c\./.test(k) : col === 'liste' ? /^[ip]\./.test(k) : false;
+    const nest = col === 'shop' ? /^[cb]\./.test(k) : col === 'liste' ? /^[ip]\./.test(k) : false;
     if (!['cfg', 'marks', 'days', 'shop', 'liste'].includes(col) || (p === 'cfg/main' && PT_LOCAL.includes(k)) || nest !== (col === 'shop' || col === 'liste')) continue;
     const cur = clone(ptDoc(p) || (col === 'shop' ? {c: {}} : {}));
     if (nest) { const m = k[0]; cur[m] = cur[m] || {}; if (v) cur[m][k.slice(2)] = v; else delete cur[m][k.slice(2)]; }
