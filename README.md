@@ -1,1 +1,70 @@
-# kitchen-help
+# Carnet de cuisine
+
+Un livre de recettes relié à un planning de repas. Il compte les calories de chaque journée, imprime une fiche pour le frigo et fait la liste de courses. C'est une seule page web, sans installation ni compte : tes données restent dans ton navigateur.
+
+![Planning de la semaine](docs/planning.webp)
+
+<p>
+  <img src="docs/recettes.webp" alt="Page des recettes, rangées en rayons" width="49%">
+  <img src="docs/recette.webp" alt="Fiche d'une recette avec ses calories" width="49%">
+</p>
+
+## Ce qu'il fait
+
+- **150 recettes** françaises, italiennes, asiatiques et du monde, dont une quarantaine sans viande ni poisson. Chacune existe en version équilibrée, proposée par défaut, et en version généreuse. Elle donne ses calories, ses protéines, ses glucides et ses lipides, des étapes courtes ou détaillées, et la cuisson au four ou au air fryer.
+- **La recherche** marche par nom ou par ingrédient. Des filtres trient par pays, protéine, féculent, plat chaud ou froid, calories, temps et saison. Tu peux mettre des favoris, noter les recettes et masquer celles que tu n'aimes pas. Les recettes s'affichent en rayons ou en liste, regroupées par protéine, cuisine, légume, féculent ou ordre alphabétique.
+- **Le planning** démarre vierge sur la période de ton choix. Tu y glisses les plats du déjeuner et du dîner ; le petit-déjeuner est facultatif. Chaque jour affiche ses calories et ce qu'il te reste.
+- **La fiche frigo en PDF** donne le menu de la période, puis ses recettes. Une seconde fiche aide à doser petits-déjeuners et à-côtés. **La liste de courses** est rangée par rayon, avec les légumes frais en saison et surgelés sinon.
+- **Ton objectif** (maintien, sèche douce ou prise de masse) est calculé à partir de ton poids, ta taille, ton âge et ton activité.
+
+## Lancer le carnet
+
+Il te faut Python 3, déjà présent sur macOS et Linux, ou n'importe quel serveur web statique.
+
+```bash
+git clone https://github.com/antoine-marco/kitchen-help.git
+cd kitchen-help
+python3 -m http.server 8000
+```
+
+Ouvre ensuite http://localhost:8000. Un double-clic sur `index.html` ne suffit pas : le navigateur refuse alors de lire les fichiers de recettes. Il faut une connexion internet pour la police de caractères et pour fabriquer les PDF, car la bibliothèque jsPDF est chargée à la demande.
+
+Tes réglages, ton planning, tes favoris et tes notes sont enregistrés dans le navigateur. Ils restent d'une visite à l'autre, mais ne passent pas d'un appareil à l'autre, et vider les données du site les efface. Pour ouvrir le carnet sur ton téléphone, publie le dossier sur un hébergement statique comme GitHub Pages.
+
+La même page tourne aussi comme artifact sur claude.ai, où la sauvegarde se fait en ligne.
+
+## D'où viennent les chiffres
+
+- Le besoin de la journée vient de la formule de Mifflin-St Jeor, multipliée par ton niveau d'activité. Il est ensuite réduit de 15 % pour la sèche douce, ou augmenté de 10 % pour la prise de masse.
+- Les recettes sont écrites pour une journée de référence de 1 700 kcal : environ 625 kcal par déjeuner ou dîner et 450 kcal par petit-déjeuner. Le carnet agrandit ou réduit toutes les quantités pour que tes plats fassent la taille choisie dans les Réglages.
+- Les valeurs nutritionnelles des ingrédients sont données pour 100 g dans `ingredients.json`. Les calories affichées sont justes à environ 10 % près.
+
+## Organisation
+
+| Fichier | Rôle |
+|---|---|
+| `index.html` | Toute l'appli : interface, calculs et PDF, sans étape de compilation ni dépendance à installer |
+| `recettes.json` | Les recettes, une par ligne |
+| `ingredients.json` | Les ingrédients : valeurs pour 100 g, rayon, saison, version fraîche ou surgelée |
+| `photos/` | Une photo par recette, nommée `<id>.webp` |
+| `verifier-donnees.js` | Le contrôle des données, à lancer après chaque modification |
+| `CREDITS.md` | Les auteurs et licences des photos |
+
+## Ajouter une recette
+
+1. Copie dans `recettes.json` une recette proche, puis change son `id`.
+2. Remplis ses champs :
+   - `n` nom, `t` type (`plat`, `salade`, `soupe` ou `pdj`), `cu` code du pays, `tm` durée en minutes et `tt` durée en texte ;
+   - `L` ingrédients, sous la forme `[id, grammes, note ou "=nom affiché", quantité en texte si 0 g]` ;
+   - `s` 4 étapes courtes au plus, imprimées sur la fiche frigo, et `sl` 5 à 8 étapes détaillées, affichées dans l'appli ;
+   - `G` ce qui change dans la version généreuse en plus des règles automatiques (`[id, g]`, `["ancien>nouveau", g]`, 0 pour retirer), et `gn` sa phrase ;
+   - `af` et `afl` remplacent chaque étape au four par sa variante au air fryer, en version courte et détaillée ;
+   - `froid: 1` pour un plat qui se mange froid, `f: 1` pour un plat de fête, `b` pour un plat préparé en plusieurs portions d'un coup, `ph` pour la photo.
+3. Vise environ 625 kcal pour la version équilibrée d'un plat (entre 520 et 760) et 450 kcal pour un petit-déjeuner (entre 380 et 520). La version généreuse apporte 15 à 70 % de plus. Un plat de fête peut dépasser.
+4. Chaque ingrédient doit exister dans `ingredients.json`. Sinon, ajoute-le sur le modèle d'un ingrédient proche.
+5. Pour la photo, recadre une image sous licence libre en 720 × 480 pixels, enregistre-la dans `photos/<id>.webp`, remplis `ph` avec `[auteur, licence, lien]` et ajoute sa ligne dans `CREDITS.md`. Sans photo, la recette s'affiche avec une simple vignette.
+6. Lance `node verifier-donnees.js .` (Node 18 ou plus). Il signale les erreurs, par exemple un ingrédient inconnu ou une étape au four sans variante, et les calories hors des bornes, puis affiche les valeurs de chaque recette.
+
+## Crédits
+
+Les photos viennent de Wikimedia Commons, sous des licences Creative Commons ou dans le domaine public : leurs auteurs sont listés dans [CREDITS.md](CREDITS.md). Les recettes ont été écrites ou réécrites pour ce carnet ; certaines s'inspirent de recettes trouvées en ligne.
