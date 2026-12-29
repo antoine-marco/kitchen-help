@@ -384,6 +384,21 @@ table.fm td.p{color:var(--mut)}
 .cprog{display:grid;gap:8px}
 .prog{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
 .prog i{display:block;height:100%;border-radius:4px;background:var(--gs);transition:width .2s}
+.xadd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 8px}
+.xadd .in{flex:1 1 14em;min-width:0}
+.xsugg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.xsugg:empty{display:none}
+.xsugg .chip small{font-weight:500;color:var(--mut);margin-left:2px}
+.xsugg .chip.on small{color:inherit}
+.xhint{flex-basis:100%;margin:2px 2px 0}
+.xsh{width:min(760px,100%)}
+.xcat h3{font-size:15px;margin-bottom:8px}
+.xchips{display:flex;flex-wrap:wrap;gap:6px}
+.xp{display:inline-flex;align-items:center}
+.xf{width:34px;height:34px;border-radius:50%;border:0;background:none;color:var(--mut);display:grid;place-items:center;cursor:pointer;padding:0}
+.ptbox{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:10px 14px;border-radius:14px;background:var(--soft);margin:10px 0}
+.ptbox p{flex:1 1 16em}
+.ptjoin{display:grid;gap:2px;margin-top:8px}
 .gcols{columns:2 22em;column-gap:32px}
 .grp{break-inside:avoid;margin-bottom:22px}
 .grp h3{font-size:17px;margin-bottom:4px}
@@ -457,6 +472,7 @@ body:has(.snack.on) .toast{bottom:calc(172px + env(safe-area-inset-bottom,0px))}
 .nut{grid-template-columns:1fr}
 .grow{grid-template-columns:28px minmax(0,1fr)}
 .grow .gn{grid-column:2}
+.grow .ga:empty{display:none}
 .addd{grid-template-columns:1fr}
 .shh{padding:16px 16px 12px}
 .shb{padding:16px 16px max(24px,env(safe-area-inset-bottom,0px))}
@@ -625,7 +641,25 @@ const grpOf = c => c === 'fr' || c === 'it' ? c : ASIA.includes(c) ? 'as' : AMER
 const GRP = [['fr', 'Française'], ['it', 'Italienne'], ['as', 'Asiatique'], ['eu', 'Europe'], ['am', 'Amériques'], ['or', 'Orient et Afrique']];
 const PROT = [['vol', 'Volaille'], ['boeuf', 'Bœuf'], ['porc', 'Porc'], ['agneau', 'Agneau'], ['poisson', 'Poisson'], ['mer', 'Fruits de mer'], ['vege', 'Végétarien']];
 const PL = Object.fromEntries(PROT);
-const RAY = [['fl', 'Fruits et légumes frais, au marché'], ['bv', 'Boucherie, charcuterie, volaille'], ['ps', 'Poissonnerie'], ['cr', 'Crèmerie, œufs, fromages, tofu'], ['bo', 'Boulangerie'], ['ep', 'Épicerie'], ['as', 'Épicerie asiatique et du monde'], ['sg', 'Surgelés'], ['pl', 'Placard : vérifie ce qu’il te reste']];
+const RAY = [['fl', 'Fruits et légumes frais, au marché'], ['bv', 'Boucherie, charcuterie, volaille'], ['ps', 'Poissonnerie'], ['cr', 'Crèmerie, œufs, fromages, tofu'], ['bo', 'Boulangerie'], ['ep', 'Épicerie'], ['as', 'Épicerie asiatique et du monde'], ['sg', 'Surgelés'], ['bs', 'Boissons'], ['hy', 'Hygiène et soins'], ['en', 'Entretien et maison'], ['au', 'Autres courses'], ['pl', 'Placard : vérifie ce qu’il te reste']];
+/* Articles courants pour les courses du quotidien, par rayon : ils s’ajoutent à la liste à côté des recettes */
+const COURANT = {
+  fl: 'Bananes|Pommes|Poires|Oranges|Clémentines|Citrons|Kiwis|Raisin|Fraises|Avocats|Tomates|Concombre|Salade|Carottes|Courgettes|Poivrons|Oignons|Échalotes|Ail|Pommes de terre|Champignons|Brocoli|Herbes fraîches',
+  bv: 'Jambon blanc|Blancs de poulet|Hauts de cuisse de poulet|Steaks hachés|Lardons|Saucisses|Bacon',
+  ps: 'Saumon|Cabillaud|Crevettes|Saumon fumé',
+  cr: 'Lait|Beurre|Œufs|Yaourts nature|Fromage blanc|Skyr|Crème fraîche|Fromage râpé|Mozzarella|Comté|Parmesan|Camembert|Fromage à tartiner|Desserts lactés|Tofu',
+  bo: 'Pain|Baguette|Pain de mie|Pain complet|Brioche|Wraps',
+  ep: 'Sel|Poivre|Huile d’olive|Huile de tournesol|Vinaigre|Moutarde|Mayonnaise|Ketchup|Pâtes|Riz|Semoule|Lentilles|Pois chiches|Farine|Sucre|Levure|Bouillon cube|Tomates concassées|Sauce tomate|Thon en boîte|Maïs en boîte|Épices|Herbes de Provence|Café|Thé|Tisane|Chocolat|Cacao|Confiture|Miel|Pâte à tartiner|Céréales|Flocons d’avoine|Biscuits|Biscottes|Compote|Fruits secs|Amandes|Chips|Gâteaux apéritifs|Olives',
+  as: 'Sauce soja|Nuoc-mâm|Lait de coco|Pâte de curry|Nouilles|Huile de sésame|Vinaigre de riz|Sriracha',
+  sg: 'Légumes surgelés|Frites surgelées|Poisson pané|Pizza surgelée|Glace|Fruits rouges surgelés',
+  bs: 'Eau plate|Eau gazeuse|Jus d’orange|Jus de pomme|Lait végétal|Soda|Thé glacé|Bière|Vin rouge|Vin blanc|Sirop',
+  hy: 'Papier toilette|Mouchoirs|Dentifrice|Brosses à dents|Fil dentaire|Bain de bouche|Gel douche|Savon|Shampoing|Après-shampoing|Déodorant|Rasoirs|Mousse à raser|Crème hydratante|Crème solaire|Coton|Coton-tiges|Démaquillant|Protections hygiéniques|Lingettes|Pansements',
+  en: 'Sacs poubelle|Essuie-tout|Liquide vaisselle|Tablettes lave-vaisselle|Sel lave-vaisselle|Liquide de rinçage|Éponges|Lessive|Adoucissant|Détachant|Nettoyant multi-usage|Javel|Gel WC|Nettoyant vitres|Anticalcaire|Papier aluminium|Film alimentaire|Papier cuisson|Sacs congélation|Boîtes de conservation|Gants ménagers|Lingettes ménagères|Désodorisant|Bougies|Allumettes|Piles|Ampoules|Sacs de courses'
+};
+const lslug = n => fold(n).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+const CAT = Object.entries(COURANT).flatMap(([r, s]) => s.split('|').map(n => ({id: lslug(n), n, r})));
+const CATI = Object.fromEntries(CAT.map(x => [x.id, x]));
+const RAYN = Object.fromEntries(RAY.map(([r, n]) => [r, n.replace(/,.*$/, '')]));
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 /* Objectifs : [nom, facteur sur le besoin, protéines visées en g par kilo, description] */
 const GOALS = {
@@ -847,14 +881,25 @@ function cleanItem(x) {
   return {r: x.r, v: x.v === 'g' ? 'g' : 'e', n: n >= 1 && n <= 8 ? Math.round(n) : 1};
 }
 const cleanDay = d => ({pdj: cleanItem(d && d.pdj), dej: cleanItem(d && d.dej), din: cleanItem(d && d.din)});
+/* Liste du quotidien : i = articles sur la liste (n nom, r rayon, q précision, c coché), p = articles tapés à la main, gardés pour la suite */
+function cleanListe(d) {
+  const o = {i: {}, p: {}}, txt = (s, n) => typeof s === 'string' ? s.trim().slice(0, n) : '';
+  for (const m of ['i', 'p']) for (const [k, x] of Object.entries((d && d[m]) || {})) {
+    const n = x && txt(x.n, 60); if (!n || !/^[a-z0-9-]{1,40}$/.test(k)) continue;
+    const e = o[m][k] = {n, r: RAYN[x.r] && x.r !== 'pl' ? x.r : 'au'};
+    if (m === 'i') { const q = txt(x.q, 30); if (q) e.q = q; if (x.c) e.c = 1; }
+  }
+  return o;
+}
 function cleanShop(d) { const o = {c: {}}; if (d && d.c && typeof d.c === 'object') for (const k of Object.keys(d.c)) if (d.c[k] && /^[a-z0-9_:\-]{1,90}$/.test(k)) o.c[k] = 1; return o; }
-const S = {cfg: cleanCfg(null), M: {}, D: {}, SH: {}};
+const S = {cfg: cleanCfg(null), M: {}, D: {}, SH: {}, L: {i: {}, p: {}}};
 function loadDoc(path, data) {
   const [col, id] = path.split('/');
   if (col === 'cfg' && id === 'main') S.cfg = cleanCfg(data);
   else if (col === 'marks' && RI[id]) S.M[id] = cleanMark(data);
   else if (col === 'days' && isISO(id)) S.D[id] = cleanDay(data);
   else if (col === 'shop' && /^\d{4}-\d{2}-\d{2}_\d{1,2}$/.test(id)) S.SH[id] = cleanShop(data);
+  else if (col === 'liste' && id === 'main') S.L = cleanListe(data);
 }
 const CK = 'carnet-cuisine-cache', PK = 'carnet-cuisine-pend';
 let db = null, dbState = 'loading', lastOk = null, fails = 0, retryT = null, loadFailed = false;
@@ -864,7 +909,7 @@ const withT = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() 
 function cacheSave() {
   clearTimeout(cacheSave.t);
   cacheSave.t = setTimeout(() => {
-    LS.set(CK, {cfg: S.cfg, M: S.M, D: S.D, SH: S.SH});
+    LS.set(CK, {cfg: S.cfg, M: S.M, D: S.D, SH: S.SH, L: S.L});
     /* Hors de claude.ai, rien à envoyer : vider la file, sinon elle écraserait au démarrage ce que l’autre téléphone a changé */
     if (!window.claude && Object.keys(pend).length) { for (const p in pend) delete pend[p]; LS.set(PK, pend); }
   }, 400);
@@ -901,7 +946,7 @@ function status() {
   let s = 'ok', t;
   if (dbState === 'loading') { s = 'pending'; t = 'Connexion à ta sauvegarde…'; }
   else if (dbState === 'slow') { s = 'pending'; t = 'Sauvegarde en ligne lente à répondre : tes changements restent sur cet appareil en attendant.'; }
-  else if (!db && !window.claude) { if (PT.s) { s = ptLive() ? 'ok' : 'pending'; t = ptLive() ? 'Carnet partagé, en direct' : 'Carnet partagé, connexion…'; } else t = 'Enregistré dans ce navigateur'; }
+  else if (!db && !window.claude) { if (PT.s) { s = ptDot(); t = ptLive() ? (ptN() > 1 ? 'Carnet partagé, en direct' : 'Carnet partagé, en attente de l’autre téléphone') : s === 'local' ? 'Carnet partagé, hors connexion' : 'Carnet partagé, connexion…'; } else t = 'Enregistré dans ce navigateur'; }
   else if (!db) { s = 'local'; t = 'Sauvegarde en ligne indisponible ici : tout reste sur cet appareil.'; }
   else if (n && fails) { s = 'local'; t = 'Hors ligne : ' + plur(n, ['changement gardé', 'changements gardés']) + ' sur cet appareil.'; }
   else if (n) { s = 'pending'; t = 'Enregistrement…'; }
@@ -1031,6 +1076,7 @@ function shopList(days) {
     const names = [...g.names].filter(t => t !== I.d.toLowerCase());
     push(I.r, {id, n: I.n + (names.length && (id === 'epices' || id === 'herbes') ? ' : ' + names.join(', ') : ''), amt: 'au besoin', sub: ''});
   }
+  for (const [id, x] of Object.entries(S.L.i)) push(x.r, {id: 'x:' + id, n: x.n, amt: x.q || '', sub: '', ex: 1});
   return RAY.map(([r, n]) => ({n, items: (items[r] || []).sort((a, b) => (a.amt === 'au besoin') - (b.amt === 'au besoin') || a.n.localeCompare(b.n, 'fr'))})).filter(g => g.items.length);
 }
 
@@ -1054,6 +1100,8 @@ function snack(msg, fn) {
 }
 function undoLast() { const u = UI.undo; if (!u) return; restore(u.sn); UI.undo = null; $('#snack').classList.remove('on'); render(); toast('Annulé : ' + u.label.charAt(0).toLowerCase() + u.label.slice(1)); }
 const visible = () => R.filter(r => !mark(r.id).h);
+/* Ligne cochée : par période pour les ingrédients des recettes, sur l’article lui-même pour un ajout */
+const shopOn = (it, C) => it.ex ? !!(S.L.i[it.id.slice(2)] || {}).c : !!C[it.id];
 function shopCount() { return shopList(win()).reduce((s, g) => s + g.items.length, 0); }
 function renderBand() {
   const c = S.cfg;
@@ -1074,7 +1122,7 @@ function render() {
 }
 let layerKey = '';
 function renderLayer() {
-  const html = (UI.rid ? sheetRecipe() : UI.sheet ? (UI.sheet.type === 'item' ? sheetItem() : sheetPick()) : '') + (UI.fs ? sheetFilters(UI.fs) : '');
+  const html = (UI.rid ? sheetRecipe() : UI.sheet ? (UI.sheet.type === 'item' ? sheetItem() : UI.sheet.type === 'cat' ? sheetCat() : sheetPick()) : '') + (UI.fs ? sheetFilters(UI.fs) : '');
   const key = UI.rid ? 'r' + UI.rid : UI.sheet ? UI.sheet.type + UI.sheet.date + UI.sheet.k : '', old = $('#layer .sh'), y = old && key === layerKey ? old.scrollTop : 0;
   $('#layer').innerHTML = html;
   if (y) { const sh = $('#layer .sh'); if (sh) sh.scrollTop = y; }
@@ -1592,18 +1640,70 @@ function extrasData() {
 }
 
 /* ----- Courses ----- */
+function shopGroups(groups, C) {
+  return groups.map(g => '<div class="grp"><h3>' + esc(g.n) + '</h3>' + g.items.map(it => '<div class="gline"><label class="grow"><input type="checkbox" data-act="shopck" data-k="' + esc(it.id) + '"' + (shopOn(it, C) ? ' checked' : '') + '><span class="ga">' + esc(it.amt) + '</span><span class="gn">' + esc(it.n) + (it.sub ? '<small>' + esc(it.sub) + '</small>' : '') + '</span></label>' + (it.alt ? '<button type="button" class="vf" id="vf-' + esc(it.id) + '" data-act="vform" data-v="' + esc(it.id) + '" aria-label="' + esc((it.fm === 'f' ? 'Prendre en surgelé : ' : 'Prendre frais : ') + it.n) + '">' + (it.fm === 'f' ? 'Prendre surgelé' : 'Prendre frais') + '</button>' : '') + (it.ex ? '<button type="button" class="vf" data-act="xdel" data-id="' + esc(it.id.slice(2)) + '" aria-label="' + esc('Retirer ' + it.n + ' de la liste') + '">Retirer</button>' : '') + '</div>').join('') + '</div>').join('');
+}
+/* La liste seule, sans toucher au champ en cours de saisie */
+function shopRefresh() {
+  const groups = shopList(win()), C = (S.SH[shopKey()] || {c: {}}).c, el = $('#sh-groups');
+  if (!el || !groups.length) return false;
+  el.innerHTML = shopGroups(groups, C);
+  const all = groups.flatMap(g => g.items), n = all.filter(i => shopOn(i, C)).length, c = $('#sh-count'), bar = $('#sh-bar');
+  if (c) c.textContent = n + ' / ' + all.length; if (bar) bar.style.width = (all.length ? n / all.length * 100 : 0) + '%';
+  return true;
+}
 function vCourses() {
   const days = win(), groups = shopList(days), C = (S.SH[shopKey()] || {c: {}}).c;
-  if (!groups.length) return emptyPlan('cart', 'Pas encore de courses', 'La liste se calcule toute seule à partir des plats de ton planning, ' + esc(periodTxt(days)) + ', rangée par rayon et aux quantités de tes portions.');
-  const all = groups.flatMap(g => g.items), done = all.filter(i => C[i.id]).length, st = stats(days);
+  if (!groups.length) return emptyPlan('cart', 'Pas encore de courses', 'La liste se calcule toute seule à partir des plats de ton planning, ' + esc(periodTxt(days)) + ', rangée par rayon et aux quantités de tes portions.') + (ptOK() ? '<section class="card">' + shareLine() + '</section>' : '') + xCard();
+  const all = groups.flatMap(g => g.items), done = all.filter(i => shopOn(i, C)).length, xc = Object.values(S.L.i).filter(x => x.c).length, st = stats(days);
   let portions = 0; for (const d of days) for (const [k] of SLOTS) { const it = getIt(d, k); if (it && RI[it.r]) portions += it.n; }
-  return '<section class="card"><div class="hrow"><div><h1>Courses</h1><p class="mut">' + esc(cap(periodTxt(days))) + ' · ' + plur(st.n, ['repas', 'repas']) + (portions !== st.n ? ', ' + portions + ' portions' : '') + '</p></div><div class="wbtn"><button type="button" class="btn pri" id="c-copy" data-act="copyshop">Copier la liste</button><button type="button" class="btn" id="c-reset" data-act="shopreset">Tout décocher</button></div></div>'
-    + '<div class="cprog"><p class="sm"><b id="sh-count">' + done + ' / ' + all.length + '</b> cochés. Coche ce que tu as déjà, puis ce que tu mets dans ton panier.</p>' + shareLine() + '<p class="mut sm">' + ({auto: 'Légumes de saison en frais, à prendre au marché ; hors saison, en surgelé, au poids net. ', f: 'Légumes toujours en frais, comme demandé dans Réglages. ', s: 'Légumes en surgelé dès que c’est possible, comme demandé dans Réglages. '}[S.cfg.vm]) + '« Prendre frais » ou « Prendre surgelé » change un légume, et sa quantité suit. Tes à-côtés (pain, fromage, dessert) et tes petits-déj maison n’y sont pas : ajoute-les à ton goût.</p><div class="prog" aria-hidden="true"><i id="sh-bar" style="width:' + (all.length ? done / all.length * 100 : 0) + '%"></i></div></div>'
-    + '<div class="gcols">' + groups.map(g => '<div class="grp"><h3>' + esc(g.n) + '</h3>' + g.items.map(it => '<div class="gline"><label class="grow"><input type="checkbox" data-act="shopck" data-k="' + esc(it.id) + '"' + (C[it.id] ? ' checked' : '') + '><span class="ga">' + esc(it.amt) + '</span><span class="gn">' + esc(it.n) + (it.sub ? '<small>' + esc(it.sub) + '</small>' : '') + '</span></label>' + (it.alt ? '<button type="button" class="vf" id="vf-' + esc(it.id) + '" data-act="vform" data-v="' + esc(it.id) + '" aria-label="' + esc((it.fm === 'f' ? 'Prendre en surgelé : ' : 'Prendre frais : ') + it.n) + '">' + (it.fm === 'f' ? 'Prendre surgelé' : 'Prendre frais') + '</button>' : '') + '</div>').join('') + '</div>').join('') + '</div><p class="mut sm">Les quantités suivent tes portions et sont arrondies à ce qui se vend.</p></section>';
+  return '<section class="card"><div class="hrow"><div><h1>Courses</h1><p class="mut">' + esc(cap(periodTxt(days))) + ' · ' + plur(st.n, ['repas', 'repas']) + (portions !== st.n ? ', ' + portions + ' portions' : '') + '</p></div><div class="wbtn"><button type="button" class="btn pri" id="c-copy" data-act="copyshop">Copier la liste</button><button type="button" class="btn" id="c-reset" data-act="shopreset">Tout décocher</button>' + (xc ? '<button type="button" class="btn" id="c-xclear" data-act="xclear">Retirer les ajouts cochés (' + xc + ')</button>' : '') + '</div></div>'
+    + '<div class="cprog"><p class="sm"><b id="sh-count">' + done + ' / ' + all.length + '</b> cochés. Coche ce que tu as déjà, puis ce que tu mets dans ton panier.</p>' + shareLine() + '<p class="mut sm">' + ({auto: 'Légumes de saison en frais, à prendre au marché ; hors saison, en surgelé, au poids net. ', f: 'Légumes toujours en frais, comme demandé dans Réglages. ', s: 'Légumes en surgelé dès que c’est possible, comme demandé dans Réglages. '}[S.cfg.vm]) + '« Prendre frais » ou « Prendre surgelé » change un légume, et sa quantité suit. Tes à-côtés (pain, fromage, dessert) et tes petits-déj maison n’y sont pas : ajoute-les avec le champ ci-dessous, comme le reste de tes courses du quotidien.</p><div class="prog" aria-hidden="true"><i id="sh-bar" style="width:' + (all.length ? done / all.length * 100 : 0) + '%"></i></div></div>'
+    + xAddRow() + '<div class="gcols" id="sh-groups">' + shopGroups(groups, C) + '</div><p class="mut sm">Les quantités suivent tes portions et sont arrondies à ce qui se vend.</p></section>';
 }
 function shopText() {
   const C = (S.SH[shopKey()] || {c: {}}).c;
-  return 'Courses · ' + rangeTxt(win()) + '\n' + shopList(win()).map(g => { const it = g.items.filter(i => !C[i.id]); return it.length ? '\n' + g.n + '\n' + it.map(i => '- ' + i.amt + ' : ' + i.n).join('\n') : ''; }).join('\n');
+  return 'Courses · ' + rangeTxt(win()) + '\n' + shopList(win()).map(g => { const it = g.items.filter(i => !shopOn(i, C)); return it.length ? '\n' + g.n + '\n' + it.map(i => '- ' + (i.amt ? i.amt + ' : ' : '') + i.n).join('\n') : ''; }).join('\n');
+}
+
+/* ----- Courses du quotidien : articles ajoutés depuis la liste des courants, ou tapés ----- */
+const xPut = L => { S.L = cleanListe(L); put('liste/main', clone(S.L)); };
+const xAll = () => CAT.concat(Object.entries(S.L.p).filter(([id]) => !CATI[id]).map(([id, x]) => ({id, n: x.n, r: x.r})));
+const xParse = () => { const s = (UI.xq || '').trim(), i = s.indexOf(','); return i < 0 ? [s, ''] : [s.slice(0, i).trim(), s.slice(i + 1).trim().slice(0, 30)]; };
+/* Rayon d’un article inconnu : celui de l’article connu le plus long que son nom contient */
+function xGuess(n) {
+  const f = ' ' + fold(n) + ' '; let best = null, len = 0;
+  for (const x of xAll()) { const g = fold(x.n); if (g.length > len && (f.includes(' ' + g + ' ') || f.includes(' ' + g.replace(/s$/, '') + ' '))) { best = x; len = g.length; } }
+  return best ? best.r : 'au';
+}
+function xAddFrom(x) {
+  const [, q] = xParse(), L = clone(S.L), neu = !CATI[x.id] && !L.p[x.id];
+  L.i[x.id] = Object.assign({n: x.n, r: x.r}, q ? {q} : {});
+  if (neu) L.p[x.id] = {n: x.n, r: x.r};
+  xPut(L); UI.xq = ''; render();
+  toast('Sur la liste : ' + x.n + (neu ? ', gardé dans tes articles' : ''));
+}
+function xSubmit() {
+  const [n] = xParse(); if (!n) return;
+  const f = fold(n), x = xAll().find(y => fold(y.n) === f) || {id: lslug(n), n: cap(n), r: xGuess(n)};
+  if (x.id) xAddFrom(x);
+}
+function xSugg() {
+  const [n, q] = xParse(), f = fold(n); if (!f) return '';
+  const all = xAll(), hit = all.filter(x => { const g = fold(x.n); return g.startsWith(f) || g.split(/[^a-z0-9]+/).some(w => w.startsWith(f)); }).sort((a, b) => fold(b.n).startsWith(f) - fold(a.n).startsWith(f) || a.n.localeCompare(b.n, 'fr')).slice(0, 8);
+  return hit.map(x => '<button type="button" class="chip' + (S.L.i[x.id] ? ' on' : '') + '" data-act="xpick" data-id="' + x.id + '">' + esc(x.n) + '<small>' + esc(S.L.i[x.id] ? 'déjà sur la liste' : RAYN[x.r]) + '</small></button>').join('')
+    + (all.some(x => fold(x.n) === f) ? '' : '<button type="button" class="chip" data-act="xnew">' + ICO.plus + 'Ajouter « ' + esc(cap(n)) + ' »</button>')
+    + (q ? '' : '<p class="mut sm xhint">Une précision ? Ajoute-la après une virgule : « lait, 6 briques ».</p>');
+}
+const xAddRow = () => '<div class="xadd"><input class="in" id="xq" data-act="xq" value="' + esc(UI.xq || '') + '" placeholder="Ajouter un article : sel, lessive…" autocomplete="off" enterkeyhint="done" aria-label="Ajouter un article à la liste"><button type="button" class="btn" id="x-cat" data-act="xcat">Articles courants</button></div><div class="xsugg" id="xs">' + xSugg() + '</div>';
+const xCard = () => '<section class="card"><h2>Courses du quotidien</h2><p class="sm">Ajoute aussi ce qui ne vient pas des recettes : sel, papier toilette, lessive… Choisis parmi ' + CAT.length + ' articles courants, ou tape le tien.</p>' + xAddRow() + '</section>';
+function sheetCat() {
+  const on = S.L.i, chip = x => '<button type="button" class="chip' + (on[x.id] ? ' on' : '') + '" data-act="xtog" data-id="' + x.id + '" aria-pressed="' + !!on[x.id] + '">' + esc(x.n) + '</button>';
+  const perso = Object.entries(S.L.p).filter(([id]) => !CATI[id]).map(([id, x]) => ({id, n: x.n, r: x.r})).sort((a, b) => a.n.localeCompare(b.n, 'fr'));
+  return '<div class="sheet" data-act="close"><div class="sh xsh" role="dialog" aria-modal="true" aria-labelledby="sc-t"><header class="shh"><h2 id="sc-t">Articles courants</h2><p class="mut sm">Touche un article pour l’ajouter à la liste, touche-le encore pour l’enlever. Un article qui manque : tape-le dans le champ « Ajouter un article », il rejoindra « Tes articles ».</p><div class="shtools"><button type="button" class="ibtn" id="sc-x" data-act="close" aria-label="Fermer">' + ICO.x + '</button></div></header><div class="shb">'
+    + (perso.length ? '<section class="xcat"><h3>Tes articles</h3><div class="xchips">' + perso.map(x => '<span class="xp">' + chip(x) + '<button type="button" class="xf" data-act="xforget" data-id="' + x.id + '" aria-label="' + esc('Oublier ' + x.n) + '">' + ICO.x + '</button></span>').join('') + '</div></section>' : '')
+    + RAY.filter(([r]) => COURANT[r]).map(([r]) => '<section class="xcat"><h3>' + esc(RAYN[r]) + '</h3><div class="xchips">' + CAT.filter(x => x.r === r).map(chip).join('') + '</div></section>').join('')
+    + '</div></div></div>';
 }
 
 /* ----- Réglages ----- */
@@ -2000,8 +2100,21 @@ document.addEventListener('click', ev => {
   else if (a === 'ptstop') { ptStop(); toast('Partage arrêté sur ce téléphone'); }
   else if (a === 'ptjoin') { const s = ptInvite; ptInvite = ''; ptJoin(s).then(() => toast('Carnet rejoint : il se remplit dès que l’autre téléphone est en ligne')); }
   else if (a === 'ptno') { ptInvite = ''; render(); }
+  else if (a === 'xpick') { const x = xAll().find(y => y.id === b.dataset.id); if (x) xAddFrom(x); }
+  else if (a === 'xnew') xSubmit();
+  else if (a === 'xcat') { openLayer(); UI.sheet = {type: 'cat'}; renderLayer(); focusLayer(); }
+  else if (a === 'xtog') { const x = xAll().find(y => y.id === b.dataset.id); if (!x) return; const L = clone(S.L); if (L.i[x.id]) delete L.i[x.id]; else L.i[x.id] = {n: x.n, r: x.r}; xPut(L); render(); }
+  else if (a === 'xdel') { const L = clone(S.L); delete L.i[b.dataset.id]; xPut(L); render(); }
+  else if (a === 'xclear') { const L = clone(S.L); let n = 0; for (const [id, x] of Object.entries(L.i)) if (x.c) { delete L.i[id]; n++; } xPut(L); render(); toast(plur(n, ['ajout retiré', 'ajouts retirés']) + ' de la liste'); }
+  else if (a === 'xforget') { const L = clone(S.L); delete L.p[b.dataset.id]; xPut(L); render(); }
+  else if (a === 'ptpaste') {
+    const v = (($('#pt-paste') || {}).value || '').trim(), m = /partage=([\w-]{16,64})/.exec(v) || /^([\w-]{16,64})$/.exec(v);
+    if (!m) { toast('Lien non reconnu : colle le lien reçu en entier'); return; }
+    if (m[1] === PT.s) { toast('Ce téléphone est déjà relié à ce carnet'); return; }
+    ptInvite = m[1]; render(); window.scrollTo(0, 0);
+  }
   else if (a === 'ptgo') setTimeout(() => { const c = $('#pt-card'); if (c) c.scrollIntoView({block: 'center'}); }, 150);
-  else if (a === 'shopreset') { S.SH[shopKey()] = {c: {}}; put('shop/' + shopKey(), {c: {}}); render(); }
+  else if (a === 'shopreset') { S.SH[shopKey()] = {c: {}}; put('shop/' + shopKey(), {c: {}}); if (Object.values(S.L.i).some(x => x.c)) { const L = clone(S.L); for (const x of Object.values(L.i)) delete x.c; xPut(L); } render(); }
   /* Réglages */
   else if (a === 'sex') setCfg({sex: b.dataset.v});
   else if (a === 'goal') setCfg({goal: b.dataset.v, manual: null});
@@ -2022,6 +2135,7 @@ document.addEventListener('input', ev => {
   const t = ev.target, a = t.dataset && t.dataset.act, ns = t.dataset && t.dataset.ns;
   if (a === 'q' && UI[ns]) { UI[ns].q = t.value.slice(0, 60); clearTimeout(UI.qt); UI.qt = setTimeout(() => refreshFinder(ns), 110); }
   else if (a === 'iq' && UI[ns]) { UI.iq[ns] = t.value.slice(0, 40); const s = $('#is-' + ns); if (s) s.innerHTML = ingSugg(ns); }
+  else if (a === 'xq') { UI.xq = t.value.slice(0, 80); const s = $('#xs'); if (s) s.innerHTML = xSugg(); }
 });
 document.addEventListener('change', ev => {
   const t = ev.target, a = t.dataset && t.dataset.act;
@@ -2029,11 +2143,12 @@ document.addEventListener('change', ev => {
   else if (a === 'pend') { const st = win()[0]; if (isISO(t.value) && t.value >= st) setCfg({start: st, days: Math.min(28, diff(st, t.value) + 1)}); else render(); }
   else if (a === 'rsort') { UI.sort = t.value; refreshFinder('f'); }
   else if (a === 'bking') { const id = t.dataset.b, i = Number(t.dataset.i), L = clone(bkLines(id)); if (!BKI[t.value] || !L[i]) return; L[i] = [t.value, BKI[t.value][1]]; setBk(id, L); }
+  else if (a === 'shopck' && t.dataset.k.startsWith('x:')) { const L = clone(S.L), x = L.i[t.dataset.k.slice(2)]; if (!x) return; if (t.checked) x.c = 1; else delete x.c; xPut(L); render(); }
   else if (a === 'shopck') {
     const key = shopKey(), sh = S.SH[key] || (S.SH[key] = {c: {}});
     if (t.checked) sh.c[t.dataset.k] = 1; else delete sh.c[t.dataset.k];
     put('shop/' + key, clone(sh));
-    const all = shopList(win()).flatMap(g => g.items), n = all.filter(i => sh.c[i.id]).length, c = $('#sh-count'), bar = $('#sh-bar');
+    const all = shopList(win()).flatMap(g => g.items), n = all.filter(i => shopOn(i, sh.c)).length, c = $('#sh-count'), bar = $('#sh-bar');
     if (c) c.textContent = n + ' / ' + all.length; if (bar) bar.style.width = (all.length ? n / all.length * 100 : 0) + '%';
   }
   else if (a === 'manual') setCfg({manual: t.checked ? target() : null});
@@ -2053,6 +2168,11 @@ document.addEventListener('keydown', ev => {
   if (UI.fs) { closeFilters(); return; }
   if (UI.rid || UI.sheet) { closeLayer(); return; }
   if (UI.paint) { UI.paint = null; render(); }
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'Enter' || ev.isComposing) return;
+  if (ev.target.dataset && ev.target.dataset.act === 'xq') { ev.preventDefault(); xSubmit(); }
+  else if (ev.target.id === 'pt-paste') { ev.preventDefault(); const b = $('#pt-pastego'); if (b) b.click(); }
 });
 $('#snack').addEventListener('click', ev => {
   if (!ev.target.closest('button')) return;
@@ -2158,7 +2278,7 @@ view.addEventListener('contextmenu', ev => { if (ev.target.closest('[data-drag]'
    La clé ne quitte jamais le lien de partage. Fusion champ par champ (une case de la liste, un repas,
    un réglage) : le changement le plus récent gagne. */
 const PT_KEY = 'carnet-cuisine-partage', PT_BROKER = 'wss://broker.hivemq.com:8884/mqtt', PT_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js', PT_LOCAL = ['bv', 'gb', 'ld'];
-const PT = Object.assign({s: '', dev: '', ts: {}, max: 0, peer: 0}, LS.get(PT_KEY, {}));
+const PT = Object.assign({s: '', dev: '', ts: {}, max: 0, peer: 0, devs: {}}, LS.get(PT_KEY, {}));
 let ptKey = null, ptBase = '', ptCli = null, ptLibP = null, ptPubT = 0, ptRenderT = 0, ptHidden = 0, ptShadow = {}, ptInvite = '';
 const ptOK = () => !window.claude && !!(window.crypto && crypto.subtle);
 const ptOn = () => !!PT.s && ptOK();
@@ -2167,16 +2287,17 @@ const ptSave = () => LS.set(PT_KEY, PT);
 const ptLink = () => location.origin + location.pathname + '#partage=' + PT.s;
 const b64u = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-const ptDoc = p => { const [c, id] = p.split('/'); return c === 'cfg' ? S.cfg : c === 'marks' ? S.M[id] : c === 'days' ? S.D[id] : c === 'shop' ? S.SH[id] : undefined; };
+const ptDoc = p => { const [c, id] = p.split('/'); return c === 'cfg' ? S.cfg : c === 'marks' ? S.M[id] : c === 'days' ? S.D[id] : c === 'shop' ? S.SH[id] : c === 'liste' ? S.L : undefined; };
 /* Un champ : une case cochée pour la liste de courses, une clé de premier niveau pour le reste */
 function ptUnits(p, d) {
   if (!d) return [];
   if (p.startsWith('shop/')) return Object.entries(d.c || {}).map(([k, v]) => ['c.' + k, v]);
+  if (p === 'liste/main') return ['i', 'p'].flatMap(m => Object.entries(d[m] || {}).map(([k, v]) => [m + '.' + k, v]));
   return Object.entries(d).filter(([k]) => !(p === 'cfg/main' && PT_LOCAL.includes(k)));
 }
 /* Ce qui se partage : réglages, notes, et planning et courses depuis une semaine (ou depuis le début de la période) */
 function ptDocs() {
-  const lo = [addD(TODAY, -8), win()[0]].sort()[0], out = [['cfg/main', S.cfg]];
+  const lo = [addD(TODAY, -8), win()[0]].sort()[0], out = [['cfg/main', S.cfg], ['liste/main', S.L]];
   for (const [id, v] of Object.entries(S.M)) out.push(['marks/' + id, v]);
   for (const [id, v] of Object.entries(S.D)) if (id >= lo) out.push(['days/' + id, v]);
   for (const [id, v] of Object.entries(S.SH)) if (id >= lo) out.push(['shop/' + id, v]);
@@ -2218,9 +2339,10 @@ function ptApply(ops) {
     if (!Array.isArray(op) || op.length !== 4) continue;
     const [p, k, v, t] = op, key = p + '|' + k, col = String(p).split('/')[0];
     if (typeof p !== 'string' || typeof k !== 'string' || typeof t !== 'number' || !(t > (PT.ts[key] || 0))) continue;
-    if (!['cfg', 'marks', 'days', 'shop'].includes(col) || (p === 'cfg/main' && PT_LOCAL.includes(k)) || (col === 'shop') !== k.startsWith('c.')) continue;
+    const nest = col === 'shop' ? /^c\./.test(k) : col === 'liste' ? /^[ip]\./.test(k) : false;
+    if (!['cfg', 'marks', 'days', 'shop', 'liste'].includes(col) || (p === 'cfg/main' && PT_LOCAL.includes(k)) || nest !== (col === 'shop' || col === 'liste')) continue;
     const cur = clone(ptDoc(p) || (col === 'shop' ? {c: {}} : {}));
-    if (col === 'shop') { cur.c = cur.c || {}; if (v) cur.c[k.slice(2)] = v; else delete cur.c[k.slice(2)]; }
+    if (nest) { const m = k[0]; cur[m] = cur[m] || {}; if (v) cur[m][k.slice(2)] = v; else delete cur[m][k.slice(2)]; }
     else if (v == null) delete cur[k]; else cur[k] = v;
     loadDoc(p, cur);
     const d = ptDoc(p); ptShadow[p] = d ? clone(d) : undefined;
@@ -2229,11 +2351,12 @@ function ptApply(ops) {
   if (!n) return;
   ptSave(); cacheSave();
   clearTimeout(ptRenderT);
-  /* Pas de nouvel affichage pendant un glisser-déposer ou une saisie : il attend */
+  /* Pendant une saisie, seule la liste de courses se met à jour (le clavier reste ouvert) ; le reste attend, comme pendant un glisser-déposer */
   ptRenderT = setTimeout(function again() {
-    const a = document.activeElement;
-    if (DND.on || (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.type !== 'checkbox')) { ptRenderT = setTimeout(again, 400); return; }
-    render();
+    const a = document.activeElement, typing = a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.type !== 'checkbox';
+    if (!DND.on && !typing) { render(); return; }
+    if (!DND.on && UI.tab === 'courses' && !UI.sheet && !UI.rid && shopRefresh()) return;
+    ptRenderT = setTimeout(again, 400);
   }, 120);
 }
 async function ptRecv(topic, payload) {
@@ -2241,23 +2364,30 @@ async function ptRecv(topic, payload) {
   let o;
   try { const b = unb64u(new TextDecoder().decode(payload)); o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: b.slice(0, 12)}, ptKey, b.slice(12)))); } catch (e) { return; }
   if (!o || o.d === PT.dev || !Array.isArray(o.o)) return;
+  if (typeof o.d === 'string' && /^[\w-]{4,24}$/.test(o.d)) { const was = ptN(); PT.devs[o.d] = Math.max(PT.devs[o.d] || 0, Math.min(o.at || 0, Date.now())); if (ptN() !== was) ptState(); }
   if (o.at > PT.peer) PT.peer = Math.min(o.at, Date.now());
   ptApply(o.o); ptSave();
 }
 const ptLoad = () => ptLibP || (ptLibP = new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = PT_LIB; sc.onload = () => window.mqtt ? ok() : ko(new Error('mqtt')); sc.onerror = () => { ptLibP = null; ko(new Error('mqtt')); }; document.head.appendChild(sc); }));
 function ptConnect() {
   if (ptCli) ptCli.end(true);
+  ptSince = Date.now(); ptErr = '';
   const c = ptCli = mqtt.connect(PT_BROKER, {keepalive: 30, reconnectPeriod: 4000, connectTimeout: 15000, clean: true});
   c.on('connect', () => { c.subscribe(ptBase + '/etat/+', {qos: 1}); ptPublish(); ptState(); });
   c.on('message', (topic, payload) => { if (c === ptCli) ptRecv(topic, payload); });
   for (const e of ['close', 'offline', 'reconnect']) c.on(e, ptState);
   c.on('error', () => {});
 }
-const ptLineTxt = () => ptLive() ? 'Liste partagée en direct avec l’autre téléphone' : 'Liste partagée : connexion…';
-const ptLine = () => '<p class="save" id="pt-live" data-s="' + (ptLive() ? 'ok' : 'pending') + '" role="status"><i></i><span>' + ptLineTxt() + '</span></p>';
+let ptSince = 0, ptErr = '';
+const ptN = () => 1 + Object.keys(PT.devs || {}).filter(d => d !== PT.dev).length;
+/* Point vert : relié en direct ; orange : en attente de l’autre téléphone ou connexion en cours ; rouge : pas de relais */
+const ptDot = () => ptLive() ? (ptN() > 1 ? 'ok' : 'pending') : (ptErr || Date.now() - ptSince > 10000) ? 'local' : 'pending';
+const ptLineTxt = () => ptLive() ? (ptN() > 1 ? 'Liste partagée en direct avec ' + plur(ptN() - 1, ['autre téléphone', 'autres téléphones']) : 'Partage prêt : l’autre téléphone n’est pas encore relié')
+  : ptErr || (Date.now() - ptSince > 10000 ? 'Pas de connexion au relais : vérifie internet, ou passe en 4G si ce Wi-Fi le bloque' : 'Liste partagée : connexion…');
+const ptLine = () => '<p class="save" id="pt-live" data-s="' + ptDot() + '" role="status"><i></i><span>' + ptLineTxt() + '</span></p>';
 function ptState() {
   status();
-  const el = $('#pt-live'); if (el) { el.dataset.s = ptLive() ? 'ok' : 'pending'; el.lastElementChild.textContent = ptLineTxt(); }
+  const el = $('#pt-live'); if (el) { el.dataset.s = ptDot(); el.lastElementChild.textContent = ptLineTxt(); }
 }
 async function ptStart() {
   if (!ptOn()) return;
@@ -2267,20 +2397,20 @@ async function ptStart() {
   ptKey = await crypto.subtle.importKey('raw', await h('cle:' + PT.s), 'AES-GCM', false, ['encrypt', 'decrypt']);
   ptShadow = {}; for (const [p, d] of ptDocs()) ptShadow[p] = clone(d);
   ptState();
-  try { await ptLoad(); } catch (e) { toast('Partage indisponible : la bibliothèque du relais ne se charge pas'); return; }
+  try { await ptLoad(); } catch (e) { ptErr = 'Le relais ne se charge pas : vérifie ta connexion internet'; ptState(); return; }
   if (ptOn() && ptKey) ptConnect();
 }
 async function ptCreate() {
   const t0 = Date.now();
-  Object.assign(PT, {s: b64u(crypto.getRandomValues(new Uint8Array(16))), ts: {}, max: t0, peer: 0});
+  Object.assign(PT, {s: b64u(crypto.getRandomValues(new Uint8Array(16))), ts: {}, max: t0, peer: 0, devs: {}});
   for (const [p, d] of ptDocs()) for (const [k] of ptUnits(p, d)) PT.ts[p + '|' + k] = t0;
   ptSave(); await ptStart(); render();
 }
 /* Rejoindre : ce téléphone laisse son planning, ses notes et ses courses pour ceux du carnet partagé */
 async function ptJoin(s) {
   if (ptCli) ptCli.end(true); ptCli = null;
-  S.M = {}; S.D = {}; S.SH = {};
-  Object.assign(PT, {s, ts: {}, max: 0, peer: 0});
+  S.M = {}; S.D = {}; S.SH = {}; S.L = {i: {}, p: {}};
+  Object.assign(PT, {s, ts: {}, max: 0, peer: 0, devs: {}});
   ptSave(); cacheSave(); await ptStart();
   location.hash = '#courses'; render();
 }
@@ -2288,7 +2418,7 @@ async function ptJoin(s) {
 function ptStop() {
   const c = ptCli, topic = ptBase + '/etat/' + PT.dev; ptCli = null; ptKey = null;
   if (c) { if (c.connected) c.publish(topic, '', {qos: 1, retain: true}, () => c.end()); else c.end(true); }
-  Object.assign(PT, {s: '', ts: {}, peer: 0}); ptSave(); render();
+  Object.assign(PT, {s: '', ts: {}, peer: 0, devs: {}}); ptSave(); render();
 }
 function ptShare() {
   const url = ptLink();
@@ -2300,12 +2430,14 @@ function shareCard() {
   const h = '<section class="card" id="pt-card"><h3>Faire les courses à deux</h3>';
   if (!ptOK()) return h + '<p class="mut sm">Le partage entre téléphones demande une adresse en https, comme celle de GitHub Pages.</p></section>';
   if (ptInvite) return h + '<p class="sm">Ce lien relie ce téléphone à un carnet partagé. Son planning, ses réglages, ses notes et sa liste de courses remplaceront ceux de ce téléphone.</p><div class="wbtn"><button type="button" class="btn pri" id="pt-join" data-act="ptjoin">Rejoindre le carnet partagé</button><button type="button" class="btn" id="pt-no" data-act="ptno">Annuler</button></div></section>';
-  if (!PT.s) return h + '<p class="sm">Partage ce carnet avec un autre téléphone : le planning, les réglages, les notes et la liste de courses se mettent à jour sur les deux. En magasin, une case cochée sur un téléphone apparaît sur l’autre en une seconde environ.</p><button type="button" class="btn pri" id="pt-new" data-act="ptnew">Créer le lien de partage</button><p class="mut sm">Les changements passent par un relais public gratuit, chiffrés avec une clé que seul le lien contient.</p></section>';
-  return h + ptLine() + '<p class="sm">' + (PT.peer ? 'Dernières nouvelles de l’autre téléphone : ' + esc(new Date(PT.peer).toLocaleString('fr-FR', {weekday: 'long', hour: '2-digit', minute: '2-digit'})) + '.' : 'L’autre téléphone n’est pas encore relié : envoie-lui le lien et ouvre-le dessus.') + '</p><div class="wbtn"><button type="button" class="btn pri" id="pt-send" data-act="ptsend">Envoyer le lien</button><button type="button" class="btn" id="pt-stop" data-act="ptstop">Arrêter sur ce téléphone</button></div><p class="mut sm" style="word-break:break-all">' + esc(ptLink()) + '</p><p class="mut sm">La période du planning est la même sur les deux téléphones. Quiconque a ce lien peut voir et modifier le carnet.</p></section>';
+  if (!PT.s) return h + '<p class="sm">Relie ce téléphone à un autre : le planning, les réglages, les notes et la liste de courses se mettent à jour sur les deux. En magasin, une case cochée sur un téléphone apparaît sur l’autre en une seconde environ.</p><button type="button" class="btn pri" id="pt-new" data-act="ptnew">Créer le lien de partage</button>'
+    + '<div class="ptjoin"><label class="lab" for="pt-paste">Tu as reçu un lien ? Colle-le ici</label><div class="xadd"><input class="in" id="pt-paste" placeholder="…#partage=…" autocomplete="off"><button type="button" class="btn" id="pt-pastego" data-act="ptpaste">Rejoindre</button></div></div>'
+    + '<p class="mut sm">Les changements passent par un relais public gratuit, chiffrés avec une clé que seul le lien contient.</p></section>';
+  return h + ptLine() + '<p class="sm">' + (ptN() > 1 && PT.peer ? 'Dernières nouvelles de l’autre téléphone : ' + esc(new Date(PT.peer).toLocaleString('fr-FR', {weekday: 'long', hour: '2-digit', minute: '2-digit'})) + '.' : 'Envoie le lien à l’autre téléphone : il faut l’ouvrir dans Safari ou Chrome, puis toucher « Rejoindre le carnet partagé ».') + '</p><div class="wbtn"><button type="button" class="btn pri" id="pt-send" data-act="ptsend">Envoyer le lien</button><button type="button" class="btn" id="pt-stop" data-act="ptstop">Arrêter sur ce téléphone</button></div><p class="mut sm" style="word-break:break-all">' + esc(ptLink()) + '</p><p class="mut sm">Sur iPhone, un lien touché dans WhatsApp s’ouvre dans WhatsApp, et l’icône de l’écran d’accueil a sa propre mémoire : dans ces cas, copie le lien et colle-le dans cette carte, sur l’écran que tu utilises. La période du planning est la même sur les deux téléphones. Quiconque a ce lien peut voir et modifier le carnet.</p></section>';
 }
 function shareLine() {
   if (!ptOK()) return '';
-  return PT.s ? ptLine() : '<p class="mut sm"><a href="#reglages" data-act="ptgo">Faire les courses à deux</a> : partage le carnet avec un autre téléphone, et chaque case cochée apparaît chez l’autre.</p>';
+  return PT.s ? ptLine() : '<div class="ptbox"><p class="sm">Cette liste n’est que sur ce téléphone. À deux en magasin ? Reliez vos téléphones : une case cochée par l’un apparaîtra chez l’autre.</p><a class="btn" href="#reglages" data-act="ptgo">Relier un autre téléphone</a></div>';
 }
 /* Téléphone sorti de veille : la connexion est souvent morte sans le savoir, on la refait */
 document.addEventListener('visibilitychange', () => {
@@ -2329,11 +2461,12 @@ function applyHot(h) {
 }
 async function pull() {
   try {
-    const [cf, mk, dy, sh] = await withT(Promise.all([db.doc('cfg/main').get(), db.collection('marks').get(), db.collection('days').get(), db.collection('shop').get()]), 15000);
+    const [cf, mk, dy, sh, li] = await withT(Promise.all([db.doc('cfg/main').get(), db.collection('marks').get(), db.collection('days').get(), db.collection('shop').get(), db.doc('liste/main').get()]), 15000);
     if (cf.exists) S.cfg = cleanCfg(cf.data());
     S.M = {}; for (const x of mk.docs) loadDoc('marks/' + x.id, x.data());
     S.D = {}; for (const x of dy.docs) loadDoc('days/' + x.id, x.data());
     S.SH = {}; for (const x of sh.docs) loadDoc('shop/' + x.id, x.data());
+    S.L = li.exists ? cleanListe(li.data()) : {i: {}, p: {}};
     for (const [p, v] of Object.entries(pend)) loadDoc(p, v);
     loadFailed = false;
   } catch (e) { loadFailed = true; }
@@ -2352,6 +2485,7 @@ async function boot() {
     for (const [k, v] of Object.entries(c.M || {})) loadDoc('marks/' + k, v);
     for (const [k, v] of Object.entries(c.D || {})) loadDoc('days/' + k, v);
     for (const [k, v] of Object.entries(c.SH || {})) loadDoc('shop/' + k, v);
+    if (c.L) loadDoc('liste/main', c.L);
   }
   for (const [p, v] of Object.entries(pend)) loadDoc(p, v);
   try { if (HOT && HOT.ready) HOT.ready(h => { applyHot(h); render(); }); else applyHot(HOT && HOT.data); } catch (e) {}

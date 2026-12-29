@@ -17,6 +17,7 @@ Un livre de recettes relié à un planning de repas. Il compte les calories de c
 - **La recherche** marche par nom ou par ingrédient. Des filtres trient par pays, protéine, féculent, plat chaud ou froid, calories, temps et saison. Tu peux mettre des favoris, noter les recettes et masquer celles que tu n'aimes pas. Les recettes s'affichent en rayons ou en liste, regroupées par protéine, cuisine, légume, féculent ou ordre alphabétique.
 - **Le planning** démarre vierge sur la période de ton choix. Tu y glisses les plats du déjeuner et du dîner ; le petit-déjeuner est facultatif. Chaque jour affiche ses calories et ce qu'il te reste.
 - **La fiche frigo en PDF** donne le menu de la période, puis ses recettes. Une seconde fiche aide à doser petits-déjeuners et à-côtés. **La liste de courses** est rangée par rayon, avec les légumes frais en saison et surgelés sinon.
+- **Les courses du quotidien** s'ajoutent à la même liste : sel, papier toilette, lessive… Tu les choisis parmi 170 articles courants rangés par rayon, ou tu tapes les tiens, que le carnet garde pour la fois suivante. Une précision s'écrit après une virgule (« lait, 6 briques »).
 - **Ton objectif** (maintien, sèche douce ou prise de masse) est calculé à partir de ton poids, ta taille, ton âge et ton activité.
 - **Les courses à deux** : deux téléphones peuvent partager le même carnet, et une case cochée en magasin apparaît sur l'autre téléphone en une seconde environ.
 
@@ -38,9 +39,11 @@ La même page tourne aussi comme artifact sur claude.ai, où la sauvegarde se fa
 
 ## Faire les courses à deux
 
-1. Dans **Réglages**, carte « Faire les courses à deux », touche « Créer le lien de partage », puis « Envoyer le lien ».
-2. Ouvre le lien sur l'autre téléphone et touche « Rejoindre le carnet partagé ». Le planning, les réglages, les notes et la liste de courses de ce téléphone sont remplacés par ceux du carnet partagé.
+1. Sur le téléphone qui a le planning, dans **Réglages**, carte « Faire les courses à deux », touche « Créer le lien de partage », puis « Envoyer le lien ».
+2. Sur l'autre téléphone, ouvre le lien dans Safari ou Chrome et touche « Rejoindre le carnet partagé ». Si le lien s'est ouvert dans la fenêtre de WhatsApp, copie-le et colle-le dans la même carte, champ « Tu as reçu un lien ? ». Le planning, les réglages, les notes et la liste de courses de ce téléphone sont remplacés par ceux du carnet partagé.
 3. Ensuite, tout changement fait sur un téléphone arrive sur l'autre, en une seconde environ quand les deux sont ouverts. Un téléphone resté fermé se remet à jour à sa prochaine ouverture, même si l'autre est éteint.
+
+En haut de l'écran et sur la page Courses, un point indique l'état du partage. Vert : les téléphones sont reliés. Orange : l'autre téléphone n'est pas encore relié. Rouge : pas de connexion au relais (certains Wi-Fi le bloquent ; la 4G marche). Sur iPhone, l'icône ajoutée à l'écran d'accueil a sa propre mémoire, séparée de Safari : relie-la elle aussi en y collant le lien.
 
 Chaque téléphone publie son carnet sur un relais MQTT public et gratuit (`broker.hivemq.com`), qui en garde la dernière version. Le contenu est chiffré dans le navigateur (AES-GCM) avec une clé qui n'existe que dans le lien de partage : le relais ne voit que du texte illisible. Quiconque a le lien peut en revanche voir et modifier le carnet. Le relais est un service de test sans garantie : s'il ne répond plus, chaque téléphone garde son carnet, mais les deux ne se synchronisent plus. En cas de modifications simultanées du même champ, la plus récente gagne. La période affichée dans le planning est commune aux deux téléphones. Le partage demande une adresse en https, comme celle de GitHub Pages, ou `localhost`.
 
