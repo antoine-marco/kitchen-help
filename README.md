@@ -2,6 +2,8 @@
 
 Un livre de recettes relié à un planning de repas. Il compte les calories de chaque journée, imprime une fiche pour le frigo et fait la liste de courses. C'est une seule page web, sans installation ni compte : tes données restent dans ton navigateur.
 
+**Ouvrir le carnet : https://antoine-marco.github.io/kitchen-help/**
+
 ![Planning de la semaine](docs/planning.webp)
 
 <p>
@@ -16,10 +18,11 @@ Un livre de recettes relié à un planning de repas. Il compte les calories de c
 - **Le planning** démarre vierge sur la période de ton choix. Tu y glisses les plats du déjeuner et du dîner ; le petit-déjeuner est facultatif. Chaque jour affiche ses calories et ce qu'il te reste.
 - **La fiche frigo en PDF** donne le menu de la période, puis ses recettes. Une seconde fiche aide à doser petits-déjeuners et à-côtés. **La liste de courses** est rangée par rayon, avec les légumes frais en saison et surgelés sinon.
 - **Ton objectif** (maintien, sèche douce ou prise de masse) est calculé à partir de ton poids, ta taille, ton âge et ton activité.
+- **Les courses à deux** : deux téléphones peuvent partager le même carnet, et une case cochée en magasin apparaît sur l'autre téléphone en une seconde environ.
 
 ## Lancer le carnet
 
-Il te faut Python 3, déjà présent sur macOS et Linux, ou n'importe quel serveur web statique.
+Le plus simple est d'ouvrir la version en ligne, publiée par GitHub Pages à chaque mise à jour de la branche `main`. Pour le lancer sur ton ordinateur, il te faut Python 3, déjà présent sur macOS et Linux, ou n'importe quel serveur web statique.
 
 ```bash
 git clone https://github.com/antoine-marco/kitchen-help.git
@@ -29,9 +32,17 @@ python3 -m http.server 8000
 
 Ouvre ensuite http://localhost:8000. Un double-clic sur `index.html` ne suffit pas : le navigateur refuse alors de lire les fichiers de recettes. Il faut une connexion internet pour la police de caractères et pour fabriquer les PDF, car la bibliothèque jsPDF est chargée à la demande.
 
-Tes réglages, ton planning, tes favoris et tes notes sont enregistrés dans le navigateur. Ils restent d'une visite à l'autre, mais ne passent pas d'un appareil à l'autre, et vider les données du site les efface. Pour ouvrir le carnet sur ton téléphone, publie le dossier sur un hébergement statique comme GitHub Pages.
+Tes réglages, ton planning, tes favoris et tes notes sont enregistrés dans le navigateur. Ils restent d'une visite à l'autre, et vider les données du site les efface. Pour les retrouver sur un autre téléphone, partage le carnet (voir ci-dessous).
 
 La même page tourne aussi comme artifact sur claude.ai, où la sauvegarde se fait en ligne.
+
+## Faire les courses à deux
+
+1. Dans **Réglages**, carte « Faire les courses à deux », touche « Créer le lien de partage », puis « Envoyer le lien ».
+2. Ouvre le lien sur l'autre téléphone et touche « Rejoindre le carnet partagé ». Le planning, les réglages, les notes et la liste de courses de ce téléphone sont remplacés par ceux du carnet partagé.
+3. Ensuite, tout changement fait sur un téléphone arrive sur l'autre, en une seconde environ quand les deux sont ouverts. Un téléphone resté fermé se remet à jour à sa prochaine ouverture, même si l'autre est éteint.
+
+Chaque téléphone publie son carnet sur un relais MQTT public et gratuit (`broker.hivemq.com`), qui en garde la dernière version. Le contenu est chiffré dans le navigateur (AES-GCM) avec une clé qui n'existe que dans le lien de partage : le relais ne voit que du texte illisible. Quiconque a le lien peut en revanche voir et modifier le carnet. Le relais est un service de test sans garantie : s'il ne répond plus, chaque téléphone garde son carnet, mais les deux ne se synchronisent plus. En cas de modifications simultanées du même champ, la plus récente gagne. La période affichée dans le planning est commune aux deux téléphones. Le partage demande une adresse en https, comme celle de GitHub Pages, ou `localhost`.
 
 ## D'où viennent les chiffres
 

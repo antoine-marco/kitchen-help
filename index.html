@@ -861,9 +861,16 @@ let db = null, dbState = 'loading', lastOk = null, fails = 0, retryT = null, loa
 const pend = (() => { const p = LS.get(PK, {}); return p && typeof p === 'object' ? p : {}; })();
 const busy = {}, again = {}, tmr = {};
 const withT = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
-function cacheSave() { clearTimeout(cacheSave.t); cacheSave.t = setTimeout(() => LS.set(CK, {cfg: S.cfg, M: S.M, D: S.D, SH: S.SH}), 400); }
+function cacheSave() {
+  clearTimeout(cacheSave.t);
+  cacheSave.t = setTimeout(() => {
+    LS.set(CK, {cfg: S.cfg, M: S.M, D: S.D, SH: S.SH});
+    /* Hors de claude.ai, rien à envoyer : vider la file, sinon elle écraserait au démarrage ce que l’autre téléphone a changé */
+    if (!window.claude && Object.keys(pend).length) { for (const p in pend) delete pend[p]; LS.set(PK, pend); }
+  }, 400);
+}
 function put(path, data) {
-  pend[path] = data; LS.set(PK, pend); cacheSave();
+  pend[path] = data; LS.set(PK, pend); cacheSave(); ptOut(path, data);
   clearTimeout(tmr[path]); tmr[path] = setTimeout(() => flush(path), 600);
   status();
 }
@@ -894,7 +901,7 @@ function status() {
   let s = 'ok', t;
   if (dbState === 'loading') { s = 'pending'; t = 'Connexion à ta sauvegarde…'; }
   else if (dbState === 'slow') { s = 'pending'; t = 'Sauvegarde en ligne lente à répondre : tes changements restent sur cet appareil en attendant.'; }
-  else if (!db && !window.claude) t = 'Enregistré dans ce navigateur';
+  else if (!db && !window.claude) { if (PT.s) { s = ptLive() ? 'ok' : 'pending'; t = ptLive() ? 'Carnet partagé, en direct' : 'Carnet partagé, connexion…'; } else t = 'Enregistré dans ce navigateur'; }
   else if (!db) { s = 'local'; t = 'Sauvegarde en ligne indisponible ici : tout reste sur cet appareil.'; }
   else if (n && fails) { s = 'local'; t = 'Hors ligne : ' + plur(n, ['changement gardé', 'changements gardés']) + ' sur cet appareil.'; }
   else if (n) { s = 'pending'; t = 'Enregistrement…'; }
@@ -1591,7 +1598,7 @@ function vCourses() {
   const all = groups.flatMap(g => g.items), done = all.filter(i => C[i.id]).length, st = stats(days);
   let portions = 0; for (const d of days) for (const [k] of SLOTS) { const it = getIt(d, k); if (it && RI[it.r]) portions += it.n; }
   return '<section class="card"><div class="hrow"><div><h1>Courses</h1><p class="mut">' + esc(cap(periodTxt(days))) + ' · ' + plur(st.n, ['repas', 'repas']) + (portions !== st.n ? ', ' + portions + ' portions' : '') + '</p></div><div class="wbtn"><button type="button" class="btn pri" id="c-copy" data-act="copyshop">Copier la liste</button><button type="button" class="btn" id="c-reset" data-act="shopreset">Tout décocher</button></div></div>'
-    + '<div class="cprog"><p class="sm"><b id="sh-count">' + done + ' / ' + all.length + '</b> cochés. Coche ce que tu as déjà, puis ce que tu mets dans ton panier.</p><p class="mut sm">' + ({auto: 'Légumes de saison en frais, à prendre au marché ; hors saison, en surgelé, au poids net. ', f: 'Légumes toujours en frais, comme demandé dans Réglages. ', s: 'Légumes en surgelé dès que c’est possible, comme demandé dans Réglages. '}[S.cfg.vm]) + '« Prendre frais » ou « Prendre surgelé » change un légume, et sa quantité suit. Tes à-côtés (pain, fromage, dessert) et tes petits-déj maison n’y sont pas : ajoute-les à ton goût.</p><div class="prog" aria-hidden="true"><i id="sh-bar" style="width:' + (all.length ? done / all.length * 100 : 0) + '%"></i></div></div>'
+    + '<div class="cprog"><p class="sm"><b id="sh-count">' + done + ' / ' + all.length + '</b> cochés. Coche ce que tu as déjà, puis ce que tu mets dans ton panier.</p>' + shareLine() + '<p class="mut sm">' + ({auto: 'Légumes de saison en frais, à prendre au marché ; hors saison, en surgelé, au poids net. ', f: 'Légumes toujours en frais, comme demandé dans Réglages. ', s: 'Légumes en surgelé dès que c’est possible, comme demandé dans Réglages. '}[S.cfg.vm]) + '« Prendre frais » ou « Prendre surgelé » change un légume, et sa quantité suit. Tes à-côtés (pain, fromage, dessert) et tes petits-déj maison n’y sont pas : ajoute-les à ton goût.</p><div class="prog" aria-hidden="true"><i id="sh-bar" style="width:' + (all.length ? done / all.length * 100 : 0) + '%"></i></div></div>'
     + '<div class="gcols">' + groups.map(g => '<div class="grp"><h3>' + esc(g.n) + '</h3>' + g.items.map(it => '<div class="gline"><label class="grow"><input type="checkbox" data-act="shopck" data-k="' + esc(it.id) + '"' + (C[it.id] ? ' checked' : '') + '><span class="ga">' + esc(it.amt) + '</span><span class="gn">' + esc(it.n) + (it.sub ? '<small>' + esc(it.sub) + '</small>' : '') + '</span></label>' + (it.alt ? '<button type="button" class="vf" id="vf-' + esc(it.id) + '" data-act="vform" data-v="' + esc(it.id) + '" aria-label="' + esc((it.fm === 'f' ? 'Prendre en surgelé : ' : 'Prendre frais : ') + it.n) + '">' + (it.fm === 'f' ? 'Prendre surgelé' : 'Prendre frais') + '</button>' : '') + '</div>').join('') + '</div>').join('') + '</div><p class="mut sm">Les quantités suivent tes portions et sont arrondies à ce qui se vend.</p></section>';
 }
 function shopText() {
@@ -1610,7 +1617,7 @@ function vReglages() {
   const c = S.cfg, hid = R.filter(r => mark(r.id).h).sort((a, b) => a.n.localeCompare(b.n, 'fr')), b = bmr(c), T = target(), need = b ? Math.round(b * c.act / 10) * 10 : null;
   const pace = need && !c.manual && c.goal !== 'maintien' ? Math.abs(need - T) * 7 / 7700 : null;
   const field = (f, lab, u, step) => '<label class="f"><span class="lab">' + lab + '</span><input class="in" id="s-' + f + '" data-act="cfgf" data-f="' + f + '" inputmode="decimal" value="' + (c[f] == null ? '' : fmt(c[f], step || 0)) + '" placeholder="' + u + '" autocomplete="off"></label>';
-  return '<div class="book"><div class="bhead"><h1>Réglages</h1><p class="mut">Ton objectif, la taille de tes plats, la cuisson et les légumes : le carnet recalcule tes portions à chaque changement.</p></div><div class="set"><div class="set2"><section class="card"><h2>Ton objectif</h2><p class="sm">Le carnet estime ton besoin du jour à partir de ton profil, puis dose chaque recette à la taille de plat que tu choisis plus bas.</p>'
+  return '<div class="book"><div class="bhead"><h1>Réglages</h1><p class="mut">Ton objectif, la taille de tes plats, la cuisson et les légumes : le carnet recalcule tes portions à chaque changement.</p></div>' + (ptInvite ? shareCard() : '') + '<div class="set"><div class="set2"><section class="card"><h2>Ton objectif</h2><p class="sm">Le carnet estime ton besoin du jour à partir de ton profil, puis dose chaque recette à la taille de plat que tu choisis plus bas.</p>'
     + '<div class="pform">' + field('w', 'Poids (kg)', 'kg', 1) + field('h', 'Taille (cm)', 'cm') + field('age', 'Âge', 'ans') + '</div>'
     + '<label class="f" style="max-width:24em"><span class="lab">Activité</span><select class="in" id="s-act" data-act="cfgf" data-f="act">' + ACT.map(([v, l]) => '<option value="' + v + '"' + (c.act === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>'
     + '<div><span class="lab">Formule du métabolisme</span><div class="seg" role="group" aria-label="Homme ou femme">' + [['h', 'Homme'], ['f', 'Femme']].map(([k, l]) => '<button type="button" id="sx-' + k + '" data-act="sex" data-v="' + k + '" aria-pressed="' + (c.sex === k) + '">' + l + '</button>').join('') + '</div></div>'
@@ -1627,6 +1634,7 @@ function vReglages() {
     + (Object.keys(c.veg).length ? Object.entries(c.veg).filter(([id]) => ING[id]).map(([id, w]) => '<div class="hid"><span>' + esc(ING[id].d.replace(/ surgelés?$/i, '')) + ' : toujours ' + (w === 's' ? 'en surgelé' : 'en frais') + '</span><button type="button" class="btn" id="vr-' + id + '" data-act="vreset" data-v="' + id + '">Revenir à l’automatique</button></div>').join('') : '<p class="mut sm">Dans la liste de courses, « Prendre frais » ou « Prendre surgelé » change un légume ; ton choix est gardé ici.</p>') + '</section>'
     + '<section class="card"><h3>À table</h3><div class="hrow"><span>Portions par défaut pour un nouveau plat</span><span class="stp"><button type="button" id="pp-m" data-act="ppl" data-d="-1" aria-label="Une portion de moins">−</button><b>' + c.ppl + '</b><button type="button" id="pp-p" data-act="ppl" data-d="1" aria-label="Une portion de plus">+</button></span></div><p class="mut sm">À 2, les courses doublent ; ta journée compte toujours ta seule portion. Pour un repas en solo, touche le plat dans le planning et passe-le à 1.</p>'
     + '</section>'
+    + (ptInvite ? '' : shareCard())
     + '<section class="card"><h3>Recettes retirées</h3>' + (hid.length ? hid.map(r => '<div class="hid"><span>' + esc(r.n) + '</span><button type="button" class="btn" data-act="unhide" data-r="' + r.id + '">Remettre</button></div>').join('') + (hid.length > 1 ? '<button type="button" class="btn ghost" data-act="unhideall">Tout remettre</button>' : '') : '<p class="mut sm">Aucune. Une recette que tu n’aimes pas : ouvre-la et touche « Retirer du carnet ».</p>') + '</section>'
     + '<section class="card"><h3>D’où viennent les chiffres</h3><p class="sm">Les recettes sont écrites pour une petite journée de 1 700 kcal : 450 le matin, 625 à midi et le soir. Le carnet agrandit ou réduit toutes les quantités pour coller à la taille de plat choisie : un déjeuner ou un dîner fait ainsi environ ' + kc(mealK()) + ' kcal pour toi, et un petit-déj du carnet environ ' + kc(pdjK()) + ' kcal.</p><p class="sm">Chaque recette est calculée ingrédient par ingrédient, à partir de valeurs nutritionnelles moyennes proches de la table Ciqual de l’Anses : ce sont des estimations, à 10 % près. La version équilibrée garde des ingrédients légers (crème à 15 %, skyr, bœuf à 5 %) ; la généreuse passe aux versions riches et met plus de matière grasse et de fromage.</p><p class="sm">Le filtre « de saison » suit tout seul le mois en cours, sans rien relancer ; quand tu remplis le planning, il suit le mois des jours choisis.</p><p class="mut sm">' + R.length + ' recettes, ' + R.filter(r => r.veg).length + ' végétariennes, ' + R.filter(r => !r.off.length).length + ' de saison en ' + MOIS[MONTH - 1] + '.</p></section></div></div></div>';
 }
@@ -1987,6 +1995,12 @@ document.addEventListener('click', ev => {
   else if (a === 'bkreset') { const bk = Object.assign({}, S.cfg.bk); delete bk[b.dataset.b]; setCfg({bk}); toast('Quantités de départ remises'); }
   else if (a === 'copymenu') copy(menuText(), 'Menu copié');
   else if (a === 'copyshop') copy(shopText(), 'Liste copiée, sans les articles cochés');
+  else if (a === 'ptnew') ptCreate().then(() => toast('Lien prêt : touche « Envoyer le lien »'), () => toast('Partage impossible sur ce navigateur'));
+  else if (a === 'ptsend') ptShare();
+  else if (a === 'ptstop') { ptStop(); toast('Partage arrêté sur ce téléphone'); }
+  else if (a === 'ptjoin') { const s = ptInvite; ptInvite = ''; ptJoin(s).then(() => toast('Carnet rejoint : il se remplit dès que l’autre téléphone est en ligne')); }
+  else if (a === 'ptno') { ptInvite = ''; render(); }
+  else if (a === 'ptgo') setTimeout(() => { const c = $('#pt-card'); if (c) c.scrollIntoView({block: 'center'}); }, 150);
   else if (a === 'shopreset') { S.SH[shopKey()] = {c: {}}; put('shop/' + shopKey(), {c: {}}); render(); }
   /* Réglages */
   else if (a === 'sex') setCfg({sex: b.dataset.v});
@@ -2047,6 +2061,7 @@ $('#snack').addEventListener('click', ev => {
 });
 function route() {
   let h = decodeURIComponent(location.hash.slice(1));
+  if (h.startsWith('partage=')) { const s = h.slice(8); if (/^[\w-]{16,64}$/.test(s) && s !== PT.s) ptInvite = s; history.replaceState(null, '', '#reglages'); h = 'reglages'; }
   if (h.startsWith('recette-')) { const id = h.slice(8).replace(/-/g, '_'); if (RI[id]) { if (UI.rid !== id) { UI.rid = id; UI.rv = 'e'; UI.rn = S.cfg.ppl; UI.radd = false; UI.rfrom = null; UI.rslot = null; } UI.sheet = null; UI.fs = null; render(); focusLayer(); return; } }
   if (h === 'petit-dej') { UI.fv = 'pdj'; h = 'frigo'; } else if (h === 'frigo') UI.fv = 'repas';
   UI.rid = null; UI.sheet = null; UI.fs = null; UI.paint = null; UI.rfrom = null;
@@ -2138,6 +2153,167 @@ view.addEventListener('touchend', ev => { clearTimeout(DND.timer); if (DND.on) {
 view.addEventListener('touchcancel', () => { clearTimeout(DND.timer); if (DND.on) dndEnd(true); DND.cand = null; });
 view.addEventListener('contextmenu', ev => { if (ev.target.closest('[data-drag]')) ev.preventDefault(); });
 
+/* ---------- Carnet partagé entre deux téléphones (page hors de claude.ai) ----------
+   Chaque téléphone publie son état, chiffré, sur un relais MQTT public qui en garde la dernière version.
+   La clé ne quitte jamais le lien de partage. Fusion champ par champ (une case de la liste, un repas,
+   un réglage) : le changement le plus récent gagne. */
+const PT_KEY = 'carnet-cuisine-partage', PT_BROKER = 'wss://broker.hivemq.com:8884/mqtt', PT_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js', PT_LOCAL = ['bv', 'gb', 'ld'];
+const PT = Object.assign({s: '', dev: '', ts: {}, max: 0, peer: 0}, LS.get(PT_KEY, {}));
+let ptKey = null, ptBase = '', ptCli = null, ptLibP = null, ptPubT = 0, ptRenderT = 0, ptHidden = 0, ptShadow = {}, ptInvite = '';
+const ptOK = () => !window.claude && !!(window.crypto && crypto.subtle);
+const ptOn = () => !!PT.s && ptOK();
+const ptLive = () => !!ptCli && ptCli.connected;
+const ptSave = () => LS.set(PT_KEY, PT);
+const ptLink = () => location.origin + location.pathname + '#partage=' + PT.s;
+const b64u = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const ptDoc = p => { const [c, id] = p.split('/'); return c === 'cfg' ? S.cfg : c === 'marks' ? S.M[id] : c === 'days' ? S.D[id] : c === 'shop' ? S.SH[id] : undefined; };
+/* Un champ : une case cochée pour la liste de courses, une clé de premier niveau pour le reste */
+function ptUnits(p, d) {
+  if (!d) return [];
+  if (p.startsWith('shop/')) return Object.entries(d.c || {}).map(([k, v]) => ['c.' + k, v]);
+  return Object.entries(d).filter(([k]) => !(p === 'cfg/main' && PT_LOCAL.includes(k)));
+}
+/* Ce qui se partage : réglages, notes, et planning et courses depuis une semaine (ou depuis le début de la période) */
+function ptDocs() {
+  const lo = [addD(TODAY, -8), win()[0]].sort()[0], out = [['cfg/main', S.cfg]];
+  for (const [id, v] of Object.entries(S.M)) out.push(['marks/' + id, v]);
+  for (const [id, v] of Object.entries(S.D)) if (id >= lo) out.push(['days/' + id, v]);
+  for (const [id, v] of Object.entries(S.SH)) if (id >= lo) out.push(['shop/' + id, v]);
+  return out;
+}
+function ptOut(p, d) {
+  if (!ptOn()) return;
+  const J = JSON.stringify, was = new Map(ptUnits(p, ptShadow[p])), now = new Map(ptUnits(p, d));
+  for (const k of new Set([...was.keys(), ...now.keys()])) {
+    if (J(now.get(k) ?? null) === J(was.get(k) ?? null)) continue;
+    PT.ts[p + '|' + k] = PT.max = Math.max(Date.now(), PT.max + 1);
+  }
+  ptShadow[p] = clone(d); ptSave();
+  clearTimeout(ptPubT); ptPubT = setTimeout(ptPublish, 300);
+}
+/* L’état de ce téléphone : chaque champ suivi avec son heure, y compris les cases décochées.
+   Le planning et les courses plus anciens ne sont plus suivis. */
+function ptState0() {
+  const docs = new Map(ptDocs()), cur = new Map(), out = [];
+  for (const [p, d] of docs) for (const [k, v] of ptUnits(p, d)) cur.set(p + '|' + k, v);
+  for (const [key, t] of Object.entries(PT.ts)) {
+    const i = key.indexOf('|'), p = key.slice(0, i);
+    if (docs.has(p)) out.push([p, key.slice(i + 1), cur.has(key) ? cur.get(key) : null, t]);
+    else if (/^(days|shop)\//.test(p)) delete PT.ts[key];
+  }
+  return out;
+}
+async function ptPublish() {
+  clearTimeout(ptPubT);
+  if (!ptKey || !ptLive()) return;
+  const iv = crypto.getRandomValues(new Uint8Array(12)), plain = new TextEncoder().encode(JSON.stringify({d: PT.dev, at: Date.now(), o: ptState0()}));
+  const enc = new Uint8Array(await crypto.subtle.encrypt({name: 'AES-GCM', iv}, ptKey, plain)), b = new Uint8Array(12 + enc.length);
+  b.set(iv); b.set(enc, 12);
+  if (ptLive()) ptCli.publish(ptBase + '/etat/' + PT.dev, b64u(b), {qos: 1, retain: true});
+}
+function ptApply(ops) {
+  let n = 0;
+  for (const op of ops) {
+    if (!Array.isArray(op) || op.length !== 4) continue;
+    const [p, k, v, t] = op, key = p + '|' + k, col = String(p).split('/')[0];
+    if (typeof p !== 'string' || typeof k !== 'string' || typeof t !== 'number' || !(t > (PT.ts[key] || 0))) continue;
+    if (!['cfg', 'marks', 'days', 'shop'].includes(col) || (p === 'cfg/main' && PT_LOCAL.includes(k)) || (col === 'shop') !== k.startsWith('c.')) continue;
+    const cur = clone(ptDoc(p) || (col === 'shop' ? {c: {}} : {}));
+    if (col === 'shop') { cur.c = cur.c || {}; if (v) cur.c[k.slice(2)] = v; else delete cur.c[k.slice(2)]; }
+    else if (v == null) delete cur[k]; else cur[k] = v;
+    loadDoc(p, cur);
+    const d = ptDoc(p); ptShadow[p] = d ? clone(d) : undefined;
+    PT.ts[key] = t; PT.max = Math.max(PT.max, t); n++;
+  }
+  if (!n) return;
+  ptSave(); cacheSave();
+  clearTimeout(ptRenderT);
+  /* Pas de nouvel affichage pendant un glisser-déposer ou une saisie : il attend */
+  ptRenderT = setTimeout(function again() {
+    const a = document.activeElement;
+    if (DND.on || (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.type !== 'checkbox')) { ptRenderT = setTimeout(again, 400); return; }
+    render();
+  }, 120);
+}
+async function ptRecv(topic, payload) {
+  if (topic.endsWith('/' + PT.dev) || !payload || !payload.length) return;
+  let o;
+  try { const b = unb64u(new TextDecoder().decode(payload)); o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: b.slice(0, 12)}, ptKey, b.slice(12)))); } catch (e) { return; }
+  if (!o || o.d === PT.dev || !Array.isArray(o.o)) return;
+  if (o.at > PT.peer) PT.peer = Math.min(o.at, Date.now());
+  ptApply(o.o); ptSave();
+}
+const ptLoad = () => ptLibP || (ptLibP = new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = PT_LIB; sc.onload = () => window.mqtt ? ok() : ko(new Error('mqtt')); sc.onerror = () => { ptLibP = null; ko(new Error('mqtt')); }; document.head.appendChild(sc); }));
+function ptConnect() {
+  if (ptCli) ptCli.end(true);
+  const c = ptCli = mqtt.connect(PT_BROKER, {keepalive: 30, reconnectPeriod: 4000, connectTimeout: 15000, clean: true});
+  c.on('connect', () => { c.subscribe(ptBase + '/etat/+', {qos: 1}); ptPublish(); ptState(); });
+  c.on('message', (topic, payload) => { if (c === ptCli) ptRecv(topic, payload); });
+  for (const e of ['close', 'offline', 'reconnect']) c.on(e, ptState);
+  c.on('error', () => {});
+}
+const ptLineTxt = () => ptLive() ? 'Liste partagée en direct avec l’autre téléphone' : 'Liste partagée : connexion…';
+const ptLine = () => '<p class="save" id="pt-live" data-s="' + (ptLive() ? 'ok' : 'pending') + '" role="status"><i></i><span>' + ptLineTxt() + '</span></p>';
+function ptState() {
+  status();
+  const el = $('#pt-live'); if (el) { el.dataset.s = ptLive() ? 'ok' : 'pending'; el.lastElementChild.textContent = ptLineTxt(); }
+}
+async function ptStart() {
+  if (!ptOn()) return;
+  if (!PT.dev) { PT.dev = b64u(crypto.getRandomValues(new Uint8Array(9))); ptSave(); }
+  const h = async x => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x)));
+  ptBase = 'carnet-cuisine/' + b64u(await h('sujet:' + PT.s)).slice(0, 32);
+  ptKey = await crypto.subtle.importKey('raw', await h('cle:' + PT.s), 'AES-GCM', false, ['encrypt', 'decrypt']);
+  ptShadow = {}; for (const [p, d] of ptDocs()) ptShadow[p] = clone(d);
+  ptState();
+  try { await ptLoad(); } catch (e) { toast('Partage indisponible : la bibliothèque du relais ne se charge pas'); return; }
+  if (ptOn() && ptKey) ptConnect();
+}
+async function ptCreate() {
+  const t0 = Date.now();
+  Object.assign(PT, {s: b64u(crypto.getRandomValues(new Uint8Array(16))), ts: {}, max: t0, peer: 0});
+  for (const [p, d] of ptDocs()) for (const [k] of ptUnits(p, d)) PT.ts[p + '|' + k] = t0;
+  ptSave(); await ptStart(); render();
+}
+/* Rejoindre : ce téléphone laisse son planning, ses notes et ses courses pour ceux du carnet partagé */
+async function ptJoin(s) {
+  if (ptCli) ptCli.end(true); ptCli = null;
+  S.M = {}; S.D = {}; S.SH = {};
+  Object.assign(PT, {s, ts: {}, max: 0, peer: 0});
+  ptSave(); cacheSave(); await ptStart();
+  location.hash = '#courses'; render();
+}
+/* Arrêter : efface l’état de ce téléphone sur le relais, garde le carnet sur le téléphone */
+function ptStop() {
+  const c = ptCli, topic = ptBase + '/etat/' + PT.dev; ptCli = null; ptKey = null;
+  if (c) { if (c.connected) c.publish(topic, '', {qos: 1, retain: true}, () => c.end()); else c.end(true); }
+  Object.assign(PT, {s: '', ts: {}, peer: 0}); ptSave(); render();
+}
+function ptShare() {
+  const url = ptLink();
+  if (navigator.share) navigator.share({title: 'Carnet de cuisine', text: 'Rejoins mon carnet pour faire les courses à deux', url}).catch(() => {});
+  else copy(url, 'Lien copié : ouvre-le sur l’autre téléphone');
+}
+function shareCard() {
+  if (window.claude) return '';
+  const h = '<section class="card" id="pt-card"><h3>Faire les courses à deux</h3>';
+  if (!ptOK()) return h + '<p class="mut sm">Le partage entre téléphones demande une adresse en https, comme celle de GitHub Pages.</p></section>';
+  if (ptInvite) return h + '<p class="sm">Ce lien relie ce téléphone à un carnet partagé. Son planning, ses réglages, ses notes et sa liste de courses remplaceront ceux de ce téléphone.</p><div class="wbtn"><button type="button" class="btn pri" id="pt-join" data-act="ptjoin">Rejoindre le carnet partagé</button><button type="button" class="btn" id="pt-no" data-act="ptno">Annuler</button></div></section>';
+  if (!PT.s) return h + '<p class="sm">Partage ce carnet avec un autre téléphone : le planning, les réglages, les notes et la liste de courses se mettent à jour sur les deux. En magasin, une case cochée sur un téléphone apparaît sur l’autre en une seconde environ.</p><button type="button" class="btn pri" id="pt-new" data-act="ptnew">Créer le lien de partage</button><p class="mut sm">Les changements passent par un relais public gratuit, chiffrés avec une clé que seul le lien contient.</p></section>';
+  return h + ptLine() + '<p class="sm">' + (PT.peer ? 'Dernières nouvelles de l’autre téléphone : ' + esc(new Date(PT.peer).toLocaleString('fr-FR', {weekday: 'long', hour: '2-digit', minute: '2-digit'})) + '.' : 'L’autre téléphone n’est pas encore relié : envoie-lui le lien et ouvre-le dessus.') + '</p><div class="wbtn"><button type="button" class="btn pri" id="pt-send" data-act="ptsend">Envoyer le lien</button><button type="button" class="btn" id="pt-stop" data-act="ptstop">Arrêter sur ce téléphone</button></div><p class="mut sm" style="word-break:break-all">' + esc(ptLink()) + '</p><p class="mut sm">La période du planning est la même sur les deux téléphones. Quiconque a ce lien peut voir et modifier le carnet.</p></section>';
+}
+function shareLine() {
+  if (!ptOK()) return '';
+  return PT.s ? ptLine() : '<p class="mut sm"><a href="#reglages" data-act="ptgo">Faire les courses à deux</a> : partage le carnet avec un autre téléphone, et chaque case cochée apparaît chez l’autre.</p>';
+}
+/* Téléphone sorti de veille : la connexion est souvent morte sans le savoir, on la refait */
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { ptHidden = Date.now(); return; }
+  if (ptCli && ptOn() && (!ptCli.connected || Date.now() - ptHidden > 30000)) ptConnect();
+});
+window.addEventListener('online', () => { if (ptCli && ptOn() && !ptCli.connected) ptConnect(); });
+
 /* ---------- Démarrage ---------- */
 const HOT = window.claude && window.claude.hot;
 try { if (HOT && HOT.snapshot) HOT.snapshot(() => ({f: UI.f, lib: UI.lib, sort: UI.sort})); } catch (e) {}
@@ -2183,6 +2359,7 @@ async function boot() {
   const slow = setTimeout(() => { if (dbState === 'loading') { dbState = 'slow'; status(); } }, 12000);
   try { db = window.claude && window.claude.use ? await window.claude.use('db') : null; } catch (e) { db = null; }
   clearTimeout(slow);
+  ptStart();
   if (!db) { dbState = 'none'; status(); return; }
   await pull();
   dbState = 'ok'; cacheSave(); render(); flushAll();
